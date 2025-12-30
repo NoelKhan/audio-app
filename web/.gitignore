@@ -1,0 +1,10 @@
+# Web
+web/node_modules/
+web/.next/
+web/out/
+web/.env*.local
+
+# Mobile
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
