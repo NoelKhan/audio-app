@@ -94,3 +94,11 @@ MIT
 ## Author
 
 Noel Khan
+
+# Audio App
+
+A workspace for audio-related applications and experiments.
+
+## Next Steps
+- Define project goals
+- Add initial code or documentation
