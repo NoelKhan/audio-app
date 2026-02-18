@@ -5,6 +5,7 @@
 ### Manual Testing Checklist
 
 #### Media Player Mode
+
 - [ ] **File Upload**
   - [ ] Click upload area and select audio file
   - [ ] Try multiple file formats (MP3, WAV, OGG)
@@ -37,6 +38,7 @@
   - [ ] Test with empty playlist
 
 #### DJ Mode
+
 - [ ] **Deck Loading**
   - [ ] Load file to Deck A
   - [ ] Load file to Deck B
@@ -74,6 +76,7 @@
   - [ ] Verify all return to 0
 
 #### Music Creator Mode
+
 - [ ] **Virtual Piano**
   - [ ] Click white keys
   - [ ] Click black keys
@@ -161,6 +164,7 @@
 ### Manual Testing Checklist
 
 #### Player Screen
+
 - [ ] **File Import**
   - [ ] Tap "Import Audio Files"
   - [ ] Select files from device
@@ -184,6 +188,7 @@
   - [ ] Verify time displays update
 
 #### DJ Screen
+
 - [ ] **Deck Controls**
   - [ ] Load to Deck A
   - [ ] Load to Deck B
@@ -195,6 +200,7 @@
   - [ ] Reset buttons work
 
 #### Creator Screen
+
 - [ ] **Piano**
   - [ ] Tap piano keys
   - [ ] Change octaves
@@ -297,6 +303,7 @@
 ## 🚀 Pre-Deployment Checklist
 
 ### Web
+
 - [ ] All TypeScript errors resolved
 - [ ] ESLint warnings addressed
 - [ ] Build succeeds (`npm run build`)
@@ -306,6 +313,7 @@
 - [ ] No console errors
 
 ### Mobile
+
 - [ ] App builds without errors
 - [ ] Tested on real devices
 - [ ] Permissions working correctly
@@ -319,12 +327,14 @@
 ## 📊 Performance Benchmarks
 
 ### Web Targets
+
 - **First Contentful Paint:** < 1.5s
 - **Time to Interactive:** < 3.5s
 - **Largest Contentful Paint:** < 2.5s
 - **Cumulative Layout Shift:** < 0.1
 
 ### Mobile Targets
+
 - **App Launch Time:** < 3s
 - **Audio Start Delay:** < 500ms
 - **UI Response Time:** < 100ms
@@ -335,6 +345,7 @@
 ## 🔧 Automated Testing (Future)
 
 ### Unit Tests
+
 ```typescript
 // Example test structure
 describe('AudioUtils', () => {
@@ -345,11 +356,13 @@ describe('AudioUtils', () => {
 ```
 
 ### Integration Tests
+
 - Test audio playback flow
 - Test mode switching
 - Test state management
 
 ### E2E Tests (Playwright/Cypress)
+
 - User flows through each mode
 - File upload and playback
 - Complete DJ mixing session

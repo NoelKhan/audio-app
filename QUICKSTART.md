@@ -5,6 +5,7 @@ Your personal audio playground - Mix, create, and play music like a pro!
 ## Quick Start
 
 ### Option 1: Automated Setup (Recommended)
+
 ```bash
 cd audio-app
 ./start.sh
@@ -13,11 +14,13 @@ cd audio-app
 ### Option 2: Manual Setup
 
 #### 1. Start MongoDB
+
 ```bash
 mongod --dbpath /path/to/data
 ```
 
 #### 2. Start Backend (Terminal 1)
+
 ```bash
 cd audio-app/backend
 cp .env.example .env  # First time only
@@ -26,6 +29,7 @@ npm run dev
 ```
 
 #### 3. Start Web App (Terminal 2)
+
 ```bash
 cd audio-app/web
 npm install  # First time only
@@ -38,12 +42,14 @@ Visit: http://localhost:3000
 ## Features
 
 ### 🎧 Media Player
+
 - Professional audio playback
 - Waveform visualization
 - Playlist management
 - Cloud storage ready
 
 ### 🎚️ DJ Controls
+
 - Dual deck mixing
 - Real-time effects (reverb, delay, distortion)
 - 3-band EQ per deck
@@ -51,6 +57,7 @@ Visit: http://localhost:3000
 - Professional crossfader
 
 ### 🎹 Music Creator
+
 - Polyphonic synthesizer
 - Drum machine
 - Step sequencer

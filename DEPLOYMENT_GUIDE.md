@@ -7,12 +7,14 @@
 Vercel is the easiest way to deploy Next.js applications.
 
 #### Prerequisites
+
 - GitHub account
 - Vercel account (free tier available)
 
 #### Steps
 
 1. **Push code to GitHub**
+
    ```bash
    cd audio-app/web
    git init
@@ -24,12 +26,14 @@ Vercel is the easiest way to deploy Next.js applications.
    ```
 
 2. **Connect to Vercel**
+
    - Go to [vercel.com](https://vercel.com)
    - Click "New Project"
    - Import your GitHub repository
    - Select `audio-app/web` as root directory
 
 3. **Configure Project**
+
    - Framework Preset: Next.js
    - Root Directory: `web`
    - Build Command: `npm run build`
@@ -37,20 +41,24 @@ Vercel is the easiest way to deploy Next.js applications.
    - Install Command: `npm install`
 
 4. **Environment Variables** (if needed)
+
    - None required for basic setup
    - Add any API keys if using external services
 
 5. **Deploy**
+
    - Click "Deploy"
    - Wait for build to complete
    - Your app will be live at `your-app.vercel.app`
 
 6. **Custom Domain** (Optional)
+
    - Go to Project Settings > Domains
    - Add your custom domain
    - Update DNS records as instructed
 
 #### Automatic Deployments
+
 - Every push to `main` branch triggers a new deployment
 - Pull requests get preview deployments
 
@@ -59,17 +67,20 @@ Vercel is the easiest way to deploy Next.js applications.
 ### Option 2: Netlify
 
 1. **Build the project**
+
    ```bash
    cd audio-app/web
    npm run build
    ```
 
 2. **Deploy to Netlify**
+
    - Go to [netlify.com](https://netlify.com)
    - Drag and drop `.next` folder
    - Or connect GitHub repository
 
 3. **Configuration**
+
    - Build command: `npm run build`
    - Publish directory: `.next`
 
@@ -80,6 +91,7 @@ Vercel is the easiest way to deploy Next.js applications.
 #### Using Docker
 
 1. **Create Dockerfile**
+
    ```dockerfile
    FROM node:18-alpine
    
@@ -97,6 +109,7 @@ Vercel is the easiest way to deploy Next.js applications.
    ```
 
 2. **Build and run**
+
    ```bash
    docker build -t audio-studio-web .
    docker run -p 3000:3000 audio-studio-web
@@ -105,11 +118,13 @@ Vercel is the easiest way to deploy Next.js applications.
 #### Using PM2 (Node.js)
 
 1. **Install PM2**
+
    ```bash
    npm install -g pm2
    ```
 
 2. **Build and start**
+
    ```bash
    npm run build
    pm2 start npm --name "audio-studio" -- start
@@ -124,6 +139,7 @@ Vercel is the easiest way to deploy Next.js applications.
 ### iOS Deployment (App Store)
 
 #### Prerequisites
+
 - Mac with Xcode
 - Apple Developer Account ($99/year)
 - EAS CLI: `npm install -g eas-cli`
@@ -131,6 +147,7 @@ Vercel is the easiest way to deploy Next.js applications.
 #### Steps
 
 1. **Configure app.json**
+
    ```json
    {
      "expo": {
@@ -143,32 +160,38 @@ Vercel is the easiest way to deploy Next.js applications.
    ```
 
 2. **Login to EAS**
+
    ```bash
    eas login
    ```
 
 3. **Configure build**
+
    ```bash
    eas build:configure
    ```
 
 4. **Build for iOS**
+
    ```bash
    eas build --platform ios
    ```
 
 5. **Submit to App Store**
+
    ```bash
    eas submit --platform ios
    ```
 
 6. **App Store Connect**
+
    - Fill in app details
    - Upload screenshots
    - Set pricing
    - Submit for review
 
 #### TestFlight (Beta Testing)
+
 ```bash
 eas build --platform ios --profile preview
 ```
@@ -178,12 +201,14 @@ eas build --platform ios --profile preview
 ### Android Deployment (Play Store)
 
 #### Prerequisites
+
 - Google Play Developer Account ($25 one-time)
 - EAS CLI installed
 
 #### Steps
 
 1. **Configure app.json**
+
    ```json
    {
      "expo": {
@@ -196,21 +221,25 @@ eas build --platform ios --profile preview
    ```
 
 2. **Build APK (for testing)**
+
    ```bash
    eas build --platform android --profile preview
    ```
 
 3. **Build AAB (for Play Store)**
+
    ```bash
    eas build --platform android --profile production
    ```
 
 4. **Submit to Play Store**
+
    ```bash
    eas submit --platform android
    ```
 
 5. **Play Console**
+
    - Create app listing
    - Upload AAB file
    - Add screenshots
@@ -235,6 +264,7 @@ Users get updates automatically on next app launch.
 ## 🔐 Environment Variables
 
 ### Web (.env.local)
+
 ```bash
 # Analytics (optional)
 NEXT_PUBLIC_GA_ID=your-ga-id
@@ -244,6 +274,7 @@ NEXT_PUBLIC_API_URL=https://api.example.com
 ```
 
 ### Mobile (app.json)
+
 ```json
 {
   "expo": {
@@ -255,6 +286,7 @@ NEXT_PUBLIC_API_URL=https://api.example.com
 ```
 
 Access in code:
+
 ```typescript
 import Constants from 'expo-constants'
 const apiUrl = Constants.expoConfig?.extra?.apiUrl
@@ -353,6 +385,7 @@ jobs:
 ### Web Analytics
 
 **Google Analytics**
+
 ```typescript
 // app/layout.tsx
 import Script from 'next/script'
@@ -373,6 +406,7 @@ export default function RootLayout({ children }) {
 ```
 
 **Vercel Analytics**
+
 ```typescript
 import { Analytics } from '@vercel/analytics/react'
 
@@ -391,6 +425,7 @@ export default function RootLayout({ children }) {
 ### Mobile Analytics
 
 **Expo Analytics**
+
 ```bash
 npx expo install expo-analytics
 ```
@@ -413,6 +448,7 @@ npx expo install expo-analytics
 ## 📈 Performance Optimization
 
 ### Web
+
 - [ ] Images optimized
 - [ ] Code splitting implemented
 - [ ] Lazy loading for components
@@ -420,6 +456,7 @@ npx expo install expo-analytics
 - [ ] Lighthouse score > 90
 
 ### Mobile
+
 - [ ] App size < 50MB
 - [ ] Launch time < 3s
 - [ ] Optimized images
@@ -444,6 +481,7 @@ npx expo install expo-analytics
 ## 🆘 Troubleshooting
 
 ### Build Failures
+
 ```bash
 # Clear cache
 rm -rf .next node_modules
@@ -452,6 +490,7 @@ npm run build
 ```
 
 ### Mobile Build Issues
+
 ```bash
 # Clear Expo cache
 expo start -c

@@ -5,6 +5,7 @@ Your personal audio playground - A cross-platform application that combines medi
 ## Features
 
 ### 🎵 Media Player
+
 - Play, pause, skip tracks
 - Playlist management
 - Import and organize audio files
@@ -12,6 +13,7 @@ Your personal audio playground - A cross-platform application that combines medi
 - Support for multiple audio formats (MP3, WAV, OGG, FLAC)
 
 ### 🎧 DJ Controls
+
 - Real-time pitch shifting
 - Tempo/BPM adjustment
 - Audio effects (reverb, delay, distortion, filter)
@@ -23,6 +25,7 @@ Your personal audio playground - A cross-platform application that combines medi
 - Non-destructive editing (work on copies)
 
 ### 🎹 Music Creation
+
 - Virtual piano/keyboard
 - Drum pads (8x8 grid)
 - Sample sequencer
@@ -43,6 +46,7 @@ audio-app/
 ## Tech Stack
 
 ### Web (Next.js)
+
 - **Framework**: Next.js 14 with TypeScript
 - **Audio Processing**: Tone.js, Howler.js
 - **UI**: React, Tailwind CSS, shadcn/ui
@@ -51,6 +55,7 @@ audio-app/
 - **File Handling**: Web Audio API
 
 ### Mobile (React Native)
+
 - **Framework**: Expo (React Native)
 - **Audio**: expo-av, react-native-track-player
 - **UI**: React Native Paper
@@ -60,19 +65,23 @@ audio-app/
 ## Getting Started
 
 ### Web Application
+
 ```bash
 cd web
 npm install
 npm run dev
 ```
+
 Open [http://localhost:3000](http://localhost:3000)
 
 ### Mobile Application
+
 ```bash
 cd mobile
 npm install
 npx expo start
 ```
+
 Scan QR code with Expo Go app
 
 ## Development Roadmap
@@ -100,5 +109,6 @@ Noel Khan
 A workspace for audio-related applications and experiments.
 
 ## Next Steps
+
 - Define project goals
 - Add initial code or documentation

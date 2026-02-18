@@ -176,11 +176,13 @@ mobile/                         (11 files)
 ### Web Components (4 main)
 
 1. **Sidebar** (45 lines)
+
    - Library navigation
    - Import buttons
    - Footer info
 
 2. **MediaPlayer** (300+ lines)
+
    - File upload
    - Playback controls
    - Volume control
@@ -188,6 +190,7 @@ mobile/                         (11 files)
    - Playlist view
 
 3. **DJControls** (240+ lines)
+
    - Dual deck loading
    - Crossfader
    - Pitch/Tempo controls
@@ -196,6 +199,7 @@ mobile/                         (11 files)
    - Reset buttons
 
 4. **MusicCreator** (280+ lines)
+
    - Virtual piano (12 notes)
    - Drum pads (16 pads)
    - Step sequencer (16 steps x 4 tracks)
@@ -206,6 +210,7 @@ mobile/                         (11 files)
 ### Mobile Screens (3 main)
 
 1. **PlayerScreen** (320+ lines)
+
    - File picker integration
    - expo-av playback
    - Playlist FlatList
@@ -213,12 +218,14 @@ mobile/                         (11 files)
    - Progress tracking
 
 2. **DJScreen** (280+ lines)
+
    - Deck controls
    - All sliders
    - EQ controls
    - Effect controls
 
 3. **CreatorScreen** (300+ lines)
+
    - Scrollable piano
    - Drum pad grid
    - Sequencer UI
@@ -362,6 +369,7 @@ mobile/
 ## Future File Additions
 
 ### Planned for v0.2.0
+
 - `web/lib/audioEngine.ts` - Tone.js integration
 - `web/lib/waveform.ts` - WaveSurfer setup
 - `web/components/Waveform.tsx` - Waveform display
@@ -369,6 +377,7 @@ mobile/
 - `mobile/services/audioService.ts` - Audio management
 
 ### Planned for v0.3.0
+
 - `web/components/EffectsChain.tsx` - Effect rack
 - `web/lib/presets.ts` - Preset manager
 - `mobile/components/Keyboard.tsx` - Piano component

@@ -5,6 +5,7 @@
 ### ✅ Completed Features
 
 #### Core Infrastructure
+
 - [x] Project structure (web + mobile)
 - [x] Next.js 14 web app setup
 - [x] React Native Expo mobile app setup
@@ -15,6 +16,7 @@
 - [x] Comprehensive documentation
 
 #### Media Player
+
 - [x] File upload interface
 - [x] Basic playback controls (play/pause/skip)
 - [x] Volume control
@@ -24,6 +26,7 @@
 - [x] Auto-play next
 
 #### DJ Controls
+
 - [x] Dual deck UI
 - [x] Crossfader interface
 - [x] Pitch control slider
@@ -33,6 +36,7 @@
 - [x] Reset controls
 
 #### Music Creator
+
 - [x] Virtual piano keyboard
 - [x] Drum pad grid
 - [x] Step sequencer UI
@@ -376,6 +380,7 @@
 Add your feature requests here!
 
 ### Requested Features
+
 - [ ] Loop recording
 - [ ] Metronome
 - [ ] Tuner
@@ -384,6 +389,7 @@ Add your feature requests here!
 - [ ] MIDI file import
 
 ### Vote on Features
+
 Users can vote on which features to prioritize next.
 
 ---
@@ -391,6 +397,7 @@ Users can vote on which features to prioritize next.
 ## 📝 Changelog
 
 ### v0.1.0 (November 2025)
+
 - Initial release
 - Basic UI for all three modes
 - Project structure complete

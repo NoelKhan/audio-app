@@ -41,6 +41,7 @@ Header: [🎵 Player] [DJ Mode] [Create]
 **2. Upload Audio Files**
 
 You'll see an upload area:
+
 ```
 ┌──────────────────────────────────────┐
 │          📤                          │
@@ -57,6 +58,7 @@ You'll see an upload area:
 **3. See Your Playlist**
 
 After uploading, the playlist section shows:
+
 ```
 Playlist
 ┌──────────────────────────────────────┐
@@ -71,6 +73,7 @@ Playlist
 **4. Play Controls**
 
 The player displays:
+
 ```
 ┌──────────────────────────────────────┐
 │         🎵 [Album Art]               │
@@ -117,6 +120,7 @@ Header: [Player] [🎧 DJ Mode] [Create]
 **2. Dual Deck System**
 
 You'll see two deck areas:
+
 ```
 ┌─────────────────┐  ┌─────────────────┐
 │   Deck A        │  │   Deck B        │
@@ -134,6 +138,7 @@ You'll see two deck areas:
 **3. Crossfader**
 
 The crossfader section shows:
+
 ```
 Crossfader
 A ━━━━━━━━○━━━━━━━━ B
@@ -221,6 +226,7 @@ Center: 50/50 mix
 **7. Visual Feedback**
 
 Notice:
+
 - ✨ Hover effects on all controls
 - 🎨 Purple/pink gradient backgrounds
 - 📊 Real-time value displays
@@ -242,6 +248,7 @@ Header: [Player] [DJ Mode] [🎹 Create]
 **2. Recording Controls**
 
 At the top:
+
 ```
 ┌─────────────────────────────────────┐
 │  [▶️ Start Recording]  Ready        │
@@ -371,6 +378,7 @@ Accent:        #9ca3af (gray)
 ### Gradients
 
 Look for beautiful gradients on:
+
 - Current track display (purple → pink)
 - DJ deck headers (Deck A purple, Deck B pink)
 - Recording controls (red → purple)
@@ -379,6 +387,7 @@ Look for beautiful gradients on:
 ### Animations
 
 Notice smooth transitions on:
+
 - Mode switching
 - Button hover effects
 - Slider movements
@@ -387,6 +396,7 @@ Notice smooth transitions on:
 ### Responsive Design
 
 Try resizing your browser:
+
 - **Desktop** (1920px): Full layout
 - **Tablet** (768px): Adjusted layout
 - **Mobile** (375px): Stacked layout
@@ -411,6 +421,7 @@ npx expo start
 ### Navigation
 
 Bottom tabs:
+
 ```
 ┌──────────────────────────────────┐
 │                                  │
@@ -437,6 +448,7 @@ Bottom tabs:
 ### Things to Try
 
 #### Media Player Mode
+
 - [ ] Upload an audio file
 - [ ] Click play button
 - [ ] Adjust volume slider
@@ -445,6 +457,7 @@ Bottom tabs:
 - [ ] Watch auto-play to next track
 
 #### DJ Mode
+
 - [ ] Move crossfader left and right
 - [ ] Adjust pitch to +12 and -12
 - [ ] Change tempo to 50% and 150%
@@ -453,6 +466,7 @@ Bottom tabs:
 - [ ] Click all reset buttons
 
 #### Creator Mode
+
 - [ ] Click all piano keys
 - [ ] Change octaves
 - [ ] Tap all 16 drum pads
@@ -463,6 +477,7 @@ Bottom tabs:
 - [ ] Toggle recording on/off
 
 #### General
+
 - [ ] Switch between all three modes
 - [ ] Test on different screen sizes
 - [ ] Check dark theme consistency
@@ -506,6 +521,7 @@ Bottom tabs:
 ### Demo for Portfolio
 
 **Show in this order:**
+
 1. **Overview**: Explain the three modes
 2. **Player**: Upload file, show controls
 3. **DJ**: Demonstrate dual decks, crossfader, effects
@@ -516,6 +532,7 @@ Bottom tabs:
 ### Screenshot Opportunities
 
 Best screens to capture:
+
 - DJ mode with all sliders adjusted
 - Creator mode with piano visible
 - Player mode with track playing

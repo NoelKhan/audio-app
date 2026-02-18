@@ -37,11 +37,13 @@ CORS_ORIGIN=http://localhost:3000
 ## Running the Server
 
 ### Development
+
 ```bash
 npm run dev
 ```
 
 ### Production
+
 ```bash
 npm run build
 npm start
@@ -50,11 +52,13 @@ npm start
 ## API Endpoints
 
 ### Authentication
+
 - `POST /api/auth/register` - Register new user
 - `POST /api/auth/login` - Login user
 - `GET /api/auth/me` - Get current user (protected)
 
 ### Audio Files
+
 - `POST /api/audio/upload` - Upload audio file (protected)
 - `GET /api/audio` - Get all user's audio files (protected)
 - `GET /api/audio/:id` - Get single audio file (protected)
@@ -62,6 +66,7 @@ npm start
 - `DELETE /api/audio/:id` - Delete audio file (protected)
 
 ### Playlists
+
 - `POST /api/playlists` - Create playlist (protected)
 - `GET /api/playlists` - Get all playlists (protected)
 - `GET /api/playlists/:id` - Get single playlist (protected)
@@ -71,6 +76,7 @@ npm start
 - `DELETE /api/playlists/:id/tracks/:trackId` - Remove track (protected)
 
 ### Projects
+
 - `POST /api/projects` - Create project (protected)
 - `GET /api/projects` - Get all projects (protected)
 - `GET /api/projects/:id` - Get single project (protected)
@@ -78,26 +84,31 @@ npm start
 - `DELETE /api/projects/:id` - Delete project (protected)
 
 ### Users
+
 - `GET /api/users/:id` - Get user profile (protected)
 - `PUT /api/users/:id` - Update user profile (protected)
 
 ## Database Models
 
 ### User
+
 - username, email, password (hashed)
 - avatar, timestamps
 
 ### AudioFile
+
 - userId, title, artist, album, genre
 - duration, fileName, filePath, fileSize, mimeType
 - waveformData, bpm, key, tags
 
 ### Playlist
+
 - userId, name, description
 - tracks (array of AudioFile refs)
 - coverImage, isPublic
 
 ### Project
+
 - userId, name, description
 - bpm, timeSignature, key
 - tracks (embedded with effects, notes)
@@ -116,6 +127,7 @@ npm start
 ## Development
 
 The API uses:
+
 - **Express** - Web framework
 - **TypeScript** - Type safety
 - **Mongoose** - MongoDB ODM

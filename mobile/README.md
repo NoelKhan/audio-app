@@ -5,6 +5,7 @@ Cross-platform mobile audio application for iOS and Android built with React Nat
 ## Features
 
 ### 🎵 Player
+
 - Import audio files from device
 - Playback controls (play, pause, skip)
 - Volume control
@@ -13,6 +14,7 @@ Cross-platform mobile audio application for iOS and Android built with React Nat
 - Auto-play next track
 
 ### 🎧 DJ Mode
+
 - Dual deck system
 - Crossfader
 - Pitch and tempo control
@@ -21,6 +23,7 @@ Cross-platform mobile audio application for iOS and Android built with React Nat
 - Non-destructive editing
 
 ### 🎹 Creator
+
 - Virtual piano keyboard
 - Drum pad grid
 - Step sequencer
@@ -57,8 +60,10 @@ npx expo start
 
 1. Install **Expo Go** from App Store (iOS) or Play Store (Android)
 2. Scan the QR code displayed in terminal with:
+
    - iOS: Camera app
    - Android: Expo Go app
+
 3. App will load on your device
 
 ### Running on Simulator/Emulator
@@ -116,6 +121,7 @@ eas build --platform android --profile production
 ## Features by Screen
 
 ### Player Screen
+
 - File picker integration
 - Audio playback with expo-av
 - Playlist with FlatList
@@ -123,6 +129,7 @@ eas build --platform android --profile production
 - Volume slider
 
 ### DJ Screen  
+
 - Dual deck loading
 - Crossfader slider
 - Pitch shift (-12 to +12 semitones)
@@ -131,6 +138,7 @@ eas build --platform android --profile production
 - 3-band EQ (low, mid, high)
 
 ### Creator Screen
+
 - Scrollable piano keyboard
 - 8 drum pads
 - 4-track, 16-step sequencer
@@ -141,6 +149,7 @@ eas build --platform android --profile production
 ## Troubleshooting
 
 **Metro bundler issues:**
+
 ```bash
 npx expo start -c
 ```

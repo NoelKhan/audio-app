@@ -5,6 +5,7 @@ A professional web-based audio application with media player, DJ controls, and m
 ## Features
 
 ### 🎵 Media Player Mode
+
 - Drag & drop audio file upload
 - Play, pause, skip controls
 - Volume control
@@ -14,6 +15,7 @@ A professional web-based audio application with media player, DJ controls, and m
 - Responsive UI with gradient themes
 
 ### 🎧 DJ Mode
+
 - **Dual Deck System**: Load separate tracks to Deck A and Deck B
 - **Crossfader**: Smoothly blend between two tracks
 - **Pitch Control**: Adjust pitch ±12 semitones
@@ -26,6 +28,7 @@ A professional web-based audio application with media player, DJ controls, and m
 - **Non-destructive editing**: All changes work on copies
 
 ### 🎹 Music Creator Mode
+
 - **Virtual Piano**: Full keyboard with octave selection
 - **Drum Pads**: 16-pad grid for percussion
 - **Step Sequencer**: 16-step pattern sequencer with 4 tracks
@@ -110,6 +113,7 @@ web/
 ## Browser Support
 
 Works best in modern browsers with Web Audio API support:
+
 - Chrome/Edge 90+
 - Firefox 85+
 - Safari 14+

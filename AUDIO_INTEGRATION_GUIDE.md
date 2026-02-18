@@ -7,6 +7,7 @@ My Personal DJ now includes comprehensive audio processing capabilities using To
 ## Core Audio Engines
 
 ### 1. AudioEngine (DJ Controls)
+
 Location: `/web/lib/audioEngine.ts`
 
 **Features:**
@@ -20,6 +21,7 @@ Location: `/web/lib/audioEngine.ts`
 - Master volume control
 
 **Usage Example:**
+
 ```typescript
 import { getAudioEngine } from '@/lib/audioEngine';
 
@@ -41,6 +43,7 @@ engine.setEQ('B', 'high', 3); // +3dB high freq
 ```
 
 ### 2. MusicCreatorEngine (Music Creation)
+
 Location: `/web/lib/musicCreatorEngine.ts`
 
 **Features:**
@@ -53,6 +56,7 @@ Location: `/web/lib/musicCreatorEngine.ts`
 - Master effects (reverb, delay, compression)
 
 **Usage Example:**
+
 ```typescript
 import { getMusicCreatorEngine } from '@/lib/musicCreatorEngine';
 
@@ -76,6 +80,7 @@ creator.playSequence(notes, true); // loop
 ```
 
 ### 3. WaveformVisualizer
+
 Location: `/web/lib/waveformVisualizer.ts`
 
 **Features:**
@@ -87,6 +92,7 @@ Location: `/web/lib/waveformVisualizer.ts`
 - Peak data extraction
 
 **Usage Example:**
+
 ```typescript
 import { createWaveformVisualizer } from '@/lib/waveformVisualizer';
 
@@ -108,6 +114,7 @@ visualizer.on('finish', () => console.log('Finished!'));
 ```
 
 ### 4. AudioExporter
+
 Location: `/web/lib/audioExporter.ts`
 
 **Features:**
@@ -118,6 +125,7 @@ Location: `/web/lib/audioExporter.ts`
 - Batch processing
 
 **Usage Example:**
+
 ```typescript
 import { createAudioExporter } from '@/lib/audioExporter';
 
@@ -273,6 +281,7 @@ const saveProject = async (projectData: any) => {
 ## Performance Optimization
 
 ### 1. Lazy Loading
+
 ```typescript
 // Load Tone.js only when needed
 const loadTone = async () => {
@@ -282,6 +291,7 @@ const loadTone = async () => {
 ```
 
 ### 2. Audio Context Management
+
 ```typescript
 // Resume audio context on user interaction
 document.addEventListener('click', async () => {
@@ -290,6 +300,7 @@ document.addEventListener('click', async () => {
 ```
 
 ### 3. Memory Management
+
 ```typescript
 // Dispose unused resources
 useEffect(() => {
@@ -303,19 +314,25 @@ useEffect(() => {
 ## Common Issues & Solutions
 
 ### Issue 1: Audio won't play
+
 **Solution:** Ensure Tone.js context is started with user interaction
+
 ```typescript
 await Tone.start();
 ```
 
 ### Issue 2: Crackling/glitching audio
+
 **Solution:** Increase buffer size or reduce polyphony
+
 ```typescript
 Tone.setContext(new Tone.Context({ latencyHint: 'playback' }));
 ```
 
 ### Issue 3: High CPU usage
+
 **Solution:** Limit concurrent voices and optimize effect chains
+
 ```typescript
 synth.maxPolyphony = 16; // Limit voices
 ```
@@ -332,12 +349,14 @@ synth.maxPolyphony = 16; // Limit voices
 ## Testing
 
 Run the test suite:
+
 ```bash
 cd web
 npm test
 ```
 
 Test audio engines:
+
 ```bash
 npm run test:audio
 ```
