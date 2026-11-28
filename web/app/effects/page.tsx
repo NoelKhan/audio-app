@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Music, Sliders, Mic2, Speaker, Waveform, Save, Trash2, Volume2, RotateCcw } from 'lucide-react';
+import { Music, Sliders, Mic2, Speaker, AudioWaveform, Save, Trash2, Volume2, RotateCcw } from 'lucide-react';
 
 interface Effect {
   id: string;
@@ -29,7 +29,7 @@ export default function EffectsPage() {
         { name: 'Room Size', value: 50, min: 0, max: 100, unit: '%' },
         { name: 'Decay', value: 2.5, min: 0.1, max: 10, unit: 's' },
         { name: 'Wet/Dry', value: 30, min: 0, max: 100, unit: '%' },
-      ]
+      ],
     },
     {
       id: 'delay',
@@ -39,7 +39,7 @@ export default function EffectsPage() {
         { name: 'Time', value: 250, min: 10, max: 1000, unit: 'ms' },
         { name: 'Feedback', value: 40, min: 0, max: 95, unit: '%' },
         { name: 'Mix', value: 25, min: 0, max: 100, unit: '%' },
-      ]
+      ],
     },
     {
       id: 'distortion',
@@ -49,7 +49,7 @@ export default function EffectsPage() {
         { name: 'Drive', value: 30, min: 0, max: 100, unit: '%' },
         { name: 'Tone', value: 50, min: 0, max: 100, unit: '%' },
         { name: 'Output', value: 70, min: 0, max: 100, unit: '%' },
-      ]
+      ],
     },
     {
       id: 'filter',
@@ -59,7 +59,7 @@ export default function EffectsPage() {
         { name: 'Cutoff', value: 5000, min: 20, max: 20000, unit: 'Hz' },
         { name: 'Resonance', value: 30, min: 0, max: 100, unit: '%' },
         { name: 'Type', value: 0, min: 0, max: 2, unit: '' },
-      ]
+      ],
     },
     {
       id: 'compressor',
@@ -69,7 +69,7 @@ export default function EffectsPage() {
         { name: 'Threshold', value: -20, min: -60, max: 0, unit: 'dB' },
         { name: 'Ratio', value: 4, min: 1, max: 20, unit: ':1' },
         { name: 'Attack', value: 10, min: 0.1, max: 100, unit: 'ms' },
-      ]
+      ],
     },
     {
       id: 'chorus',
@@ -79,7 +79,7 @@ export default function EffectsPage() {
         { name: 'Rate', value: 1.5, min: 0.1, max: 10, unit: 'Hz' },
         { name: 'Depth', value: 50, min: 0, max: 100, unit: '%' },
         { name: 'Mix', value: 40, min: 0, max: 100, unit: '%' },
-      ]
+      ],
     },
   ]);
 
@@ -87,20 +87,20 @@ export default function EffectsPage() {
   const [masterVolume, setMasterVolume] = useState(75);
 
   const updateParam = (effectId: string, paramName: string, newValue: number) => {
-    setEffects(prev => prev.map(effect => {
-      if (effect.id === effectId) {
-        return {
-          ...effect,
-          params: effect.params.map(param => 
-            param.name === paramName ? { ...param, value: newValue } : param
-          )
-        };
-      }
-      return effect;
-    }));
+    setEffects((prev) =>
+      prev.map((effect) => {
+        if (effect.id === effectId) {
+          return {
+            ...effect,
+            params: effect.params.map((param) => (param.name === paramName ? { ...param, value: newValue } : param)),
+          };
+        }
+        return effect;
+      })
+    );
   };
 
-  const currentEffect = effects.find(e => e.id === activeEffect);
+  const currentEffect = effects.find((e) => e.id === activeEffect);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white">
@@ -115,10 +115,18 @@ export default function EffectsPage() {
               </span>
             </Link>
             <nav className="flex items-center gap-4">
-              <Link href="/" className="text-gray-400 hover:text-white">Player</Link>
-              <Link href="/library" className="text-gray-400 hover:text-white">Library</Link>
-              <Link href="/playlists" className="text-gray-400 hover:text-white">Playlists</Link>
-              <Link href="/effects" className="text-purple-400">Effects</Link>
+              <Link href="/" className="text-gray-400 hover:text-white">
+                Player
+              </Link>
+              <Link href="/library" className="text-gray-400 hover:text-white">
+                Library
+              </Link>
+              <Link href="/playlists" className="text-gray-400 hover:text-white">
+                Playlists
+              </Link>
+              <Link href="/effects" className="text-purple-400">
+                Effects
+              </Link>
             </nav>
           </div>
         </div>
@@ -133,9 +141,9 @@ export default function EffectsPage() {
                 <Sliders className="h-5 w-5 text-purple-400" />
                 Effects Chain
               </h2>
-              
+
               <div className="space-y-2">
-                {effects.map(effect => (
+                {effects.map((effect) => (
                   <button
                     key={effect.id}
                     onClick={() => setActiveEffect(effect.id)}
@@ -150,7 +158,9 @@ export default function EffectsPage() {
                       <p className="font-medium">{effect.name}</p>
                       <p className="text-gray-500 text-xs">{effect.params.length} parameters</p>
                     </div>
-                    <div className={`w-3 h-3 rounded-full ${activeEffect === effect.id ? 'bg-purple-500' : 'bg-gray-600'}`} />
+                    <div
+                      className={`w-3 h-3 rounded-full ${activeEffect === effect.id ? 'bg-purple-500' : 'bg-gray-600'}`}
+                    />
                   </button>
                 ))}
               </div>
@@ -201,12 +211,13 @@ export default function EffectsPage() {
 
                 {/* Parameters */}
                 <div className="space-y-8">
-                  {currentEffect.params.map(param => (
+                  {currentEffect.params.map((param) => (
                     <div key={param.name} className="bg-black/30 rounded-xl p-6">
                       <div className="flex items-center justify-between mb-4">
                         <span className="font-medium">{param.name}</span>
                         <span className="text-purple-400 font-mono text-lg">
-                          {param.value}{param.unit}
+                          {param.value}
+                          {param.unit}
                         </span>
                       </div>
                       <input
@@ -219,8 +230,14 @@ export default function EffectsPage() {
                         className="w-full h-3 bg-gray-800 rounded-full appearance-none cursor-pointer accent-purple-500"
                       />
                       <div className="flex justify-between mt-2 text-xs text-gray-500">
-                        <span>{param.min}{param.unit}</span>
-                        <span>{param.max}{param.unit}</span>
+                        <span>
+                          {param.min}
+                          {param.unit}
+                        </span>
+                        <span>
+                          {param.max}
+                          {param.unit}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -241,7 +258,7 @@ export default function EffectsPage() {
                       style={{
                         height: `${Math.random() * 100}%`,
                         animation: 'pulse 0.5s ease-in-out infinite',
-                        animationDelay: `${i * 50}ms`
+                        animationDelay: `${i * 50}ms`,
                       }}
                     />
                   ))}

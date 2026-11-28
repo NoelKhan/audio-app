@@ -2,7 +2,19 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Music, Mic, Square, Play, Pause, Download, Trash2, Clock, Waveform, Settings, Volume2 } from 'lucide-react';
+import {
+  Music,
+  Mic,
+  Square,
+  Play,
+  Pause,
+  Download,
+  Trash2,
+  Clock,
+  AudioWaveform,
+  Settings,
+  Volume2,
+} from 'lucide-react';
 
 interface Recording {
   id: string;
@@ -20,10 +32,38 @@ export default function RecordPage() {
   const [inputLevel, setInputLevel] = useState(65);
 
   const recordings: Recording[] = [
-    { id: '1', name: 'DJ Session 1', duration: '12:34', date: 'Today, 2:30 PM', size: '24.5 MB', waveform: [30, 50, 70, 40, 60, 80, 45, 55, 65, 75] },
-    { id: '2', name: 'Live Mix Recording', duration: '45:12', date: 'Yesterday', size: '86.3 MB', waveform: [60, 70, 50, 80, 65, 75, 55, 85, 70, 60] },
-    { id: '3', name: 'Beat Making Session', duration: '8:45', date: 'Jan 15, 2024', size: '16.8 MB', waveform: [40, 60, 45, 70, 55, 65, 50, 75, 60, 55] },
-    { id: '4', name: 'Vocal Recording', duration: '3:21', date: 'Jan 14, 2024', size: '6.4 MB', waveform: [35, 55, 65, 45, 75, 50, 60, 70, 55, 65] },
+    {
+      id: '1',
+      name: 'DJ Session 1',
+      duration: '12:34',
+      date: 'Today, 2:30 PM',
+      size: '24.5 MB',
+      waveform: [30, 50, 70, 40, 60, 80, 45, 55, 65, 75],
+    },
+    {
+      id: '2',
+      name: 'Live Mix Recording',
+      duration: '45:12',
+      date: 'Yesterday',
+      size: '86.3 MB',
+      waveform: [60, 70, 50, 80, 65, 75, 55, 85, 70, 60],
+    },
+    {
+      id: '3',
+      name: 'Beat Making Session',
+      duration: '8:45',
+      date: 'Jan 15, 2024',
+      size: '16.8 MB',
+      waveform: [40, 60, 45, 70, 55, 65, 50, 75, 60, 55],
+    },
+    {
+      id: '4',
+      name: 'Vocal Recording',
+      duration: '3:21',
+      date: 'Jan 14, 2024',
+      size: '6.4 MB',
+      waveform: [35, 55, 65, 45, 75, 50, 60, 70, 55, 65],
+    },
   ];
 
   const formatTime = (seconds: number) => {
@@ -45,10 +85,18 @@ export default function RecordPage() {
               </span>
             </Link>
             <nav className="flex items-center gap-4">
-              <Link href="/" className="text-gray-400 hover:text-white">Player</Link>
-              <Link href="/library" className="text-gray-400 hover:text-white">Library</Link>
-              <Link href="/playlists" className="text-gray-400 hover:text-white">Playlists</Link>
-              <Link href="/record" className="text-purple-400">Record</Link>
+              <Link href="/" className="text-gray-400 hover:text-white">
+                Player
+              </Link>
+              <Link href="/library" className="text-gray-400 hover:text-white">
+                Library
+              </Link>
+              <Link href="/playlists" className="text-gray-400 hover:text-white">
+                Playlists
+              </Link>
+              <Link href="/record" className="text-purple-400">
+                Record
+              </Link>
             </nav>
           </div>
         </div>
@@ -61,7 +109,7 @@ export default function RecordPage() {
             {/* Main Recording Card */}
             <div className="bg-gray-900/50 rounded-2xl border border-gray-800 p-8">
               <h2 className="text-2xl font-bold mb-6 text-center">Audio Recorder</h2>
-              
+
               {/* Recording Timer */}
               <div className="text-center mb-8">
                 <div className={`text-6xl font-mono ${isRecording ? 'text-red-400' : 'text-gray-400'}`}>
@@ -72,17 +120,15 @@ export default function RecordPage() {
                 </p>
               </div>
 
-              {/* Waveform Visualizer */}
+              {/* AudioWaveform Visualizer */}
               <div className="h-24 bg-black/50 rounded-xl mb-8 flex items-center justify-center gap-1 px-4 overflow-hidden">
                 {Array.from({ length: 40 }).map((_, i) => (
                   <div
                     key={i}
                     className={`w-1.5 rounded-full transition-all ${isRecording && !isPaused ? 'bg-red-500' : 'bg-gray-600'}`}
                     style={{
-                      height: isRecording && !isPaused 
-                        ? `${20 + Math.random() * 60}%` 
-                        : '20%',
-                      transition: 'height 0.1s ease'
+                      height: isRecording && !isPaused ? `${20 + Math.random() * 60}%` : '20%',
+                      transition: 'height 0.1s ease',
                     }}
                   />
                 ))}
@@ -91,7 +137,7 @@ export default function RecordPage() {
               {/* Controls */}
               <div className="flex justify-center gap-4">
                 {!isRecording ? (
-                  <button 
+                  <button
                     onClick={() => setIsRecording(true)}
                     className="w-20 h-20 bg-red-500 hover:bg-red-400 rounded-full flex items-center justify-center shadow-lg transition-all"
                   >
@@ -99,14 +145,18 @@ export default function RecordPage() {
                   </button>
                 ) : (
                   <>
-                    <button 
+                    <button
                       onClick={() => setIsPaused(!isPaused)}
                       className="w-16 h-16 bg-gray-800 hover:bg-gray-700 rounded-full flex items-center justify-center transition-all"
                     >
                       {isPaused ? <Play className="h-6 w-6" /> : <Pause className="h-6 w-6" />}
                     </button>
-                    <button 
-                      onClick={() => { setIsRecording(false); setIsPaused(false); setRecordingTime(0); }}
+                    <button
+                      onClick={() => {
+                        setIsRecording(false);
+                        setIsPaused(false);
+                        setRecordingTime(0);
+                      }}
                       className="w-16 h-16 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-full flex items-center justify-center transition-all"
                     >
                       <Square className="h-6 w-6" />
@@ -122,7 +172,7 @@ export default function RecordPage() {
                 <Settings className="h-5 w-5 text-purple-400" />
                 Input Settings
               </h3>
-              
+
               <div className="space-y-4">
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -164,7 +214,7 @@ export default function RecordPage() {
             </h3>
 
             <div className="space-y-3">
-              {recordings.map(recording => (
+              {recordings.map((recording) => (
                 <div
                   key={recording.id}
                   className="bg-black/30 rounded-xl p-4 border border-gray-800 hover:border-purple-500/50 transition-all group"
@@ -183,14 +233,10 @@ export default function RecordPage() {
                     </div>
                   </div>
 
-                  {/* Mini Waveform */}
+                  {/* Mini AudioWaveform */}
                   <div className="flex items-end gap-0.5 h-8 mt-3">
                     {recording.waveform.map((height, i) => (
-                      <div
-                        key={i}
-                        className="flex-1 bg-purple-500/30 rounded-t"
-                        style={{ height: `${height}%` }}
-                      />
+                      <div key={i} className="flex-1 bg-purple-500/30 rounded-t" style={{ height: `${height}%` }} />
                     ))}
                   </div>
 
