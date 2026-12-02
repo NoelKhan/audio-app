@@ -15,6 +15,7 @@ import {
   Settings,
   Volume2,
 } from 'lucide-react';
+import { noise } from '@/lib/audioUtils';
 
 interface Recording {
   id: string;
@@ -127,7 +128,7 @@ export default function RecordPage() {
                     key={i}
                     className={`w-1.5 rounded-full transition-all ${isRecording && !isPaused ? 'bg-red-500' : 'bg-gray-600'}`}
                     style={{
-                      height: isRecording && !isPaused ? `${20 + Math.random() * 60}%` : '20%',
+                      height: isRecording && !isPaused ? `${20 + noise(i, inputLevel) * 60}%` : '20%',
                       transition: 'height 0.1s ease',
                     }}
                   />

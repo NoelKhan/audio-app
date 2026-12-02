@@ -2,7 +2,22 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { Music, Disc3, ChevronLeft, ChevronRight, Play, Pause, SkipBack, SkipForward, Volume2, Headphones, Repeat, Shuffle, Crosshair } from 'lucide-react';
+import {
+  Music,
+  Disc3,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  Headphones,
+  Repeat,
+  Shuffle,
+  Crosshair,
+} from 'lucide-react';
+import { noise } from '@/lib/audioUtils';
 
 interface Deck {
   id: 'A' | 'B';
@@ -48,18 +63,18 @@ export default function MixerPage() {
   });
 
   const updateDeck = (deckId: 'A' | 'B', updates: Partial<Deck>) => {
-    setDecks(prev => ({
+    setDecks((prev) => ({
       ...prev,
-      [deckId]: { ...prev[deckId], ...updates }
+      [deckId]: { ...prev[deckId], ...updates },
     }));
   };
 
   const EQKnob = ({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) => (
     <div className="flex flex-col items-center">
-      <div 
+      <div
         className="w-12 h-12 bg-gray-800 rounded-full border-2 border-gray-600 relative cursor-pointer"
         style={{
-          background: `conic-gradient(from 225deg, #8b5cf6 ${(value + 12) / 24 * 270}deg, #1f2937 0)`
+          background: `conic-gradient(from 225deg, #8b5cf6 ${((value + 12) / 24) * 270}deg, #1f2937 0)`,
         }}
       >
         <div className="absolute inset-1 bg-gray-900 rounded-full flex items-center justify-center text-xs font-mono">
@@ -123,10 +138,12 @@ export default function MixerPage() {
 
                   {/* Turntable */}
                   <div className="relative w-48 h-48 mx-auto mb-6">
-                    <div className={`w-full h-full rounded-full bg-gradient-to-br from-gray-800 to-gray-900 border-4 ${
-                      deckId === 'A' ? 'border-cyan-500/30' : 'border-pink-500/30'
-                    } flex items-center justify-center ${deck.isPlaying ? 'animate-spin' : ''}`}
-                    style={{ animationDuration: `${60 / deck.bpm * 4}s` }}>
+                    <div
+                      className={`w-full h-full rounded-full bg-gradient-to-br from-gray-800 to-gray-900 border-4 ${
+                        deckId === 'A' ? 'border-cyan-500/30' : 'border-pink-500/30'
+                      } flex items-center justify-center ${deck.isPlaying ? 'animate-spin' : ''}`}
+                      style={{ animationDuration: `${(60 / deck.bpm) * 4}s` }}
+                    >
                       <div className="w-20 h-20 bg-gray-700 rounded-full flex items-center justify-center">
                         <Disc3 className={`h-12 w-12 ${deckId === 'A' ? 'text-cyan-400' : 'text-pink-400'}`} />
                       </div>
@@ -139,11 +156,9 @@ export default function MixerPage() {
                       <div
                         key={i}
                         className={`flex-1 rounded-t ${
-                          i < deck.position * 50 
-                            ? (deckId === 'A' ? 'bg-cyan-500' : 'bg-pink-500')
-                            : 'bg-gray-700'
+                          i < deck.position * 50 ? (deckId === 'A' ? 'bg-cyan-500' : 'bg-pink-500') : 'bg-gray-700'
                         }`}
-                        style={{ height: `${30 + Math.sin(i * 0.5) * 30 + Math.random() * 20}%` }}
+                        style={{ height: `${30 + Math.sin(i * 0.5) * 30 + noise(i, deck.position) * 20}%` }}
                       />
                     ))}
                   </div>
@@ -153,7 +168,7 @@ export default function MixerPage() {
                     <button className="p-3 bg-gray-800 hover:bg-gray-700 rounded-lg">
                       <SkipBack className="h-5 w-5" />
                     </button>
-                    <button 
+                    <button
                       onClick={() => updateDeck(deckId, { isPlaying: !deck.isPlaying })}
                       className={`p-4 rounded-lg ${deck.isPlaying ? 'bg-purple-600' : 'bg-gray-800 hover:bg-gray-700'}`}
                     >
@@ -176,8 +191,11 @@ export default function MixerPage() {
                       onChange={(e) => updateDeck(deckId, { pitch: Number(e.target.value) })}
                       className="flex-1 h-2 bg-gray-800 rounded-full appearance-none cursor-pointer accent-purple-500"
                     />
-                    <span className={`w-16 text-right font-mono ${deck.pitch !== 0 ? 'text-yellow-400' : 'text-gray-400'}`}>
-                      {deck.pitch > 0 ? '+' : ''}{deck.pitch.toFixed(1)}%
+                    <span
+                      className={`w-16 text-right font-mono ${deck.pitch !== 0 ? 'text-yellow-400' : 'text-gray-400'}`}
+                    >
+                      {deck.pitch > 0 ? '+' : ''}
+                      {deck.pitch.toFixed(1)}%
                     </span>
                   </div>
 
@@ -214,7 +232,7 @@ export default function MixerPage() {
             <h3 className="text-center text-lg font-semibold mb-6">MIXER</h3>
 
             {/* EQ Sections */}
-            {(['A', 'B'] as const).map(deckId => (
+            {(['A', 'B'] as const).map((deckId) => (
               <div key={deckId} className="mb-6">
                 <p className={`text-sm font-semibold mb-3 ${deckId === 'A' ? 'text-cyan-400' : 'text-pink-400'}`}>
                   DECK {deckId} EQ
@@ -285,8 +303,10 @@ export default function MixerPage() {
                     </div>
 
                     <div className="relative w-48 h-48 mx-auto mb-6">
-                      <div className={`w-full h-full rounded-full bg-gradient-to-br from-gray-800 to-gray-900 border-4 border-pink-500/30 flex items-center justify-center ${deck.isPlaying ? 'animate-spin' : ''}`}
-                      style={{ animationDuration: `${60 / deck.bpm * 4}s` }}>
+                      <div
+                        className={`w-full h-full rounded-full bg-gradient-to-br from-gray-800 to-gray-900 border-4 border-pink-500/30 flex items-center justify-center ${deck.isPlaying ? 'animate-spin' : ''}`}
+                        style={{ animationDuration: `${(60 / deck.bpm) * 4}s` }}
+                      >
                         <div className="w-20 h-20 bg-gray-700 rounded-full flex items-center justify-center">
                           <Disc3 className="h-12 w-12 text-pink-400" />
                         </div>
@@ -298,7 +318,7 @@ export default function MixerPage() {
                         <div
                           key={i}
                           className={`flex-1 rounded-t ${i < deck.position * 50 ? 'bg-pink-500' : 'bg-gray-700'}`}
-                          style={{ height: `${30 + Math.cos(i * 0.4) * 30 + Math.random() * 20}%` }}
+                          style={{ height: `${30 + Math.cos(i * 0.4) * 30 + noise(i, deck.position) * 20}%` }}
                         />
                       ))}
                     </div>
@@ -307,7 +327,7 @@ export default function MixerPage() {
                       <button className="p-3 bg-gray-800 hover:bg-gray-700 rounded-lg">
                         <SkipBack className="h-5 w-5" />
                       </button>
-                      <button 
+                      <button
                         onClick={() => updateDeck('B', { isPlaying: !deck.isPlaying })}
                         className={`p-4 rounded-lg ${deck.isPlaying ? 'bg-purple-600' : 'bg-gray-800 hover:bg-gray-700'}`}
                       >
@@ -329,8 +349,11 @@ export default function MixerPage() {
                         onChange={(e) => updateDeck('B', { pitch: Number(e.target.value) })}
                         className="flex-1 h-2 bg-gray-800 rounded-full appearance-none cursor-pointer accent-purple-500"
                       />
-                      <span className={`w-16 text-right font-mono ${deck.pitch !== 0 ? 'text-yellow-400' : 'text-gray-400'}`}>
-                        {deck.pitch > 0 ? '+' : ''}{deck.pitch.toFixed(1)}%
+                      <span
+                        className={`w-16 text-right font-mono ${deck.pitch !== 0 ? 'text-yellow-400' : 'text-gray-400'}`}
+                      >
+                        {deck.pitch > 0 ? '+' : ''}
+                        {deck.pitch.toFixed(1)}%
                       </span>
                     </div>
 

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Music, Sliders, Mic2, Speaker, AudioWaveform, Save, Trash2, Volume2, RotateCcw } from 'lucide-react';
+import { noise } from '@/lib/audioUtils';
 
 interface Effect {
   id: string;
@@ -256,7 +257,7 @@ export default function EffectsPage() {
                       key={i}
                       className="w-2 bg-gradient-to-t from-purple-600 to-pink-500 rounded-t"
                       style={{
-                        height: `${Math.random() * 100}%`,
+                        height: `${noise(i) * 100}%`,
                         animation: 'pulse 0.5s ease-in-out infinite',
                         animationDelay: `${i * 50}ms`,
                       }}
