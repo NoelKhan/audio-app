@@ -11,6 +11,7 @@ My Personal DJ now includes comprehensive audio processing capabilities using To
 Location: `/web/lib/audioEngine.ts`
 
 **Features:**
+
 - Dual deck audio players (Deck A & B)
 - Crossfader for mixing between decks
 - Per-deck effects chains:
@@ -47,6 +48,7 @@ engine.setEQ('B', 'high', 3); // +3dB high freq
 Location: `/web/lib/musicCreatorEngine.ts`
 
 **Features:**
+
 - Polyphonic synthesizer with multiple waveforms
 - Drum sampler (kick, snare, hihat, clap)
 - Note recording and playback
@@ -84,6 +86,7 @@ creator.playSequence(notes, true); // loop
 Location: `/web/lib/waveformVisualizer.ts`
 
 **Features:**
+
 - Real-time waveform rendering
 - Interactive seek/scrubbing
 - Customizable colors and styling
@@ -102,7 +105,7 @@ const visualizer = createWaveformVisualizer(container);
 visualizer.initialize({
   waveColor: '#a855f7',
   progressColor: '#ec4899',
-  height: 128
+  height: 128,
 });
 
 await visualizer.loadAudio('/path/to/audio.mp3');
@@ -118,6 +121,7 @@ visualizer.on('finish', () => console.log('Finished!'));
 Location: `/web/lib/audioExporter.ts`
 
 **Features:**
+
 - Export audio as WAV/MP3
 - Record Tone.js output
 - Apply effects during export
@@ -143,7 +147,7 @@ await exporter.exportWithEffects(
   {
     reverb: 0.3,
     delay: 0.2,
-    eq: { low: 2, mid: 0, high: -1 }
+    eq: { low: 2, mid: 0, high: -1 },
   },
   'processed-track.wav'
 );
@@ -251,9 +255,9 @@ const uploadAudio = async (file: File) => {
   const response = await fetch('http://localhost:5000/api/audio/upload', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${token}`
+      Authorization: `Bearer ${token}`,
     },
-    body: formData
+    body: formData,
   });
 
   const data = await response.json();
@@ -269,9 +273,9 @@ const saveProject = async (projectData: any) => {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
+      Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify(projectData)
+    body: JSON.stringify(projectData),
   });
 
   return response.json();
@@ -294,9 +298,13 @@ const loadTone = async () => {
 
 ```typescript
 // Resume audio context on user interaction
-document.addEventListener('click', async () => {
-  await Tone.start();
-}, { once: true });
+document.addEventListener(
+  'click',
+  async () => {
+    await Tone.start();
+  },
+  { once: true }
+);
 ```
 
 ### 3. Memory Management
@@ -366,4 +374,3 @@ npm run test:audio
 - [Tone.js Documentation](https://tonejs.github.io/)
 - [WaveSurfer.js Guide](https://wavesurfer-js.org/)
 - [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API)
-- [My Personal DJ Backend API](/backend/README.md)

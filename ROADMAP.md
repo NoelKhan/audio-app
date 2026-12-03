@@ -354,14 +354,14 @@
 
 ### Priority Matrix
 
-| Feature | Impact | Effort | Priority |
-|---------|--------|--------|----------|
-| Tone.js Integration | High | Medium | 🔴 Critical |
-| Waveform Viz | High | Low | 🔴 Critical |
-| Audio Export | High | Medium | 🟡 High |
-| Cloud Storage | Medium | High | 🟢 Medium |
-| MIDI Support | Medium | High | 🟢 Medium |
-| AI Features | Low | High | 🔵 Low |
+| Feature             | Impact | Effort | Priority    |
+| ------------------- | ------ | ------ | ----------- |
+| Tone.js Integration | High   | Medium | 🔴 Critical |
+| Waveform Viz        | High   | Low    | 🔴 Critical |
+| Audio Export        | High   | Medium | 🟡 High     |
+| Cloud Storage       | Medium | High   | 🟢 Medium   |
+| MIDI Support        | Medium | High   | 🟢 Medium   |
+| AI Features         | Low    | High   | 🔵 Low      |
 
 ---
 
@@ -405,4 +405,4 @@ Users can vote on which features to prioritize next.
 
 ---
 
-**Want to contribute?** See [CONTRIBUTING.md](CONTRIBUTING.md) for how to help!
+**Want to contribute?** See CONTRIBUTING.md for how to help!
