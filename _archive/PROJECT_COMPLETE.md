@@ -429,10 +429,10 @@ await viz.loadAudio(audioUrl);
 
 ## 📚 Documentation
 
-- **[AUDIO_INTEGRATION_GUIDE.md](AUDIO_INTEGRATION_GUIDE.md)** - Audio engine integration
-- **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)** - Deploy to production
-- **[TESTING_GUIDE.md](TESTING_GUIDE.md)** - Testing strategies
-- **[Backend README](backend/README.md)** - API documentation
+- **[AUDIO_INTEGRATION_GUIDE.md](../AUDIO_INTEGRATION_GUIDE.md)** - Audio engine integration
+- **[DEPLOYMENT_GUIDE.md](../DEPLOYMENT_GUIDE.md)** - Deploy to production
+- **[TESTING_GUIDE.md](../TESTING_GUIDE.md)** - Testing strategies
+- **[Backend README](../backend/README.md)** - API documentation
 
 ---
 

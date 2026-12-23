@@ -73,7 +73,7 @@ Visit: http://localhost:3000
 
 ## Documentation
 
-- [Complete Project Summary](PROJECT_COMPLETE.md)
+- [Complete Project Summary](_archive/PROJECT_COMPLETE.md)
 - [Audio Integration Guide](AUDIO_INTEGRATION_GUIDE.md)
 - [Backend API Docs](backend/README.md)
 - [Deployment Guide](DEPLOYMENT_GUIDE.md)
