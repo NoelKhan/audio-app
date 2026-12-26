@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dir: [backend, web]
+        dir: [backend, web, mobile]
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
@@ -36,5 +36,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npm run lint --if-present
-      - run: npm run build
+      # The backend has no linter; its build type-checks it.
+      - if: matrix.dir == 'web'
+        run: npm run lint
+      - if: matrix.dir != 'mobile'
+        run: npm run build
+      - if: matrix.dir == 'mobile'
+        run: npx tsc --noEmit
