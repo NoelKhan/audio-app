@@ -1,12 +1,12 @@
-import mongoose, { Document, Schema } from 'mongoose';
+import type { Document } from 'mongoose';
+import mongoose, { Schema } from 'mongoose';
 
 export interface IPlaylist extends Document {
   userId: mongoose.Types.ObjectId;
   name: string;
   description?: string;
-  tracks: mongoose.Types.ObjectId[];
+  tracks: mongoose.Types.Array<mongoose.Types.ObjectId>;
   coverImage?: string;
-  isPublic: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -17,33 +17,31 @@ const PlaylistSchema = new Schema<IPlaylist>(
       type: Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      index: true
+      index: true,
     },
     name: {
       type: String,
       required: [true, 'Playlist name is required'],
       trim: true,
-      maxlength: [100, 'Playlist name cannot exceed 100 characters']
+      maxlength: [100, 'Playlist name cannot exceed 100 characters'],
     },
     description: {
       type: String,
       trim: true,
-      maxlength: [500, 'Description cannot exceed 500 characters']
+      maxlength: [500, 'Description cannot exceed 500 characters'],
     },
-    tracks: [{
-      type: Schema.Types.ObjectId,
-      ref: 'AudioFile'
-    }],
+    tracks: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: 'AudioFile',
+      },
+    ],
     coverImage: {
-      type: String
+      type: String,
     },
-    isPublic: {
-      type: Boolean,
-      default: false
-    }
   },
   {
-    timestamps: true
+    timestamps: true,
   }
 );
 

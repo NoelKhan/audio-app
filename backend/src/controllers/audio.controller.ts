@@ -1,139 +1,107 @@
-import { Response } from 'express';
-import { AuthRequest } from '../middleware/auth.middleware';
-import AudioFile from '../models/AudioFile.model';
-import fs from 'fs';
+import fs from 'fs/promises';
 import path from 'path';
 
-// @desc    Upload audio file
-// @route   POST /api/audio/upload
-// @access  Private
-export const uploadAudioFile = async (req: AuthRequest, res: Response): Promise<void> => {
+import { uploadDir } from '../config/env';
+import { handle, HttpError, idParam, pick } from '../http';
+import type { AuthRequest } from '../middleware/auth.middleware';
+import { storedMimeType } from '../middleware/upload.middleware';
+import AudioFile from '../models/AudioFile.model';
+import type { IAudioFile } from '../models/AudioFile.model';
+import Playlist from '../models/Playlist.model';
+import Project from '../models/Project.model';
+
+const EDITABLE = ['title', 'artist', 'album', 'genre', 'bpm', 'key', 'tags'] as const;
+
+// Built from our own folder and a bare name, so no stored value can point anywhere else.
+const fileOnDisk = (fileName: string): string => path.join(uploadDir(), path.basename(fileName));
+
+const parseTags = (tags: unknown): string[] => {
+  if (!tags) {
+    return [];
+  }
   try {
-    if (!req.file) {
-      res.status(400).json({ success: false, message: 'No file uploaded' });
-      return;
+    const list = JSON.parse(String(tags));
+    if (Array.isArray(list) && list.every((t) => typeof t === 'string')) {
+      return list;
     }
+  } catch {
+    // Reported below.
+  }
+  throw new HttpError(400, 'tags must be a JSON list of words');
+};
 
-    const { title, artist, album, genre, duration, bpm, key, tags } = req.body;
+const findOwn = async (req: AuthRequest): Promise<IAudioFile> => {
+  const track = await AudioFile.findOne({ _id: idParam(req), userId: req.user!._id });
+  if (!track) {
+    throw new HttpError(404, 'Audio file not found');
+  }
+  return track;
+};
 
-    const audioFile = await AudioFile.create({
+export const uploadAudioFile = handle(async (req, res) => {
+  const file = req.file;
+  if (!file) {
+    throw new HttpError(400, 'No file uploaded');
+  }
+  try {
+    const track = await AudioFile.create({
+      ...pick(req.body, ['artist', 'album', 'genre', 'key']),
       userId: req.user!._id,
-      title: title || req.file.originalname,
-      artist,
-      album,
-      genre,
-      duration: parseFloat(duration) || 0,
-      fileName: req.file.filename,
-      filePath: req.file.path,
-      fileSize: req.file.size,
-      mimeType: req.file.mimetype,
-      bpm: bpm ? parseInt(bpm) : undefined,
-      key,
-      tags: tags ? JSON.parse(tags) : []
+      title: req.body.title || path.parse(file.originalname).name,
+      duration: Math.max(0, Number(req.body.duration) || 0),
+      bpm: req.body.bpm || undefined,
+      tags: parseTags(req.body.tags),
+      fileName: file.filename,
+      fileSize: file.size,
+      mimeType: storedMimeType(file.mimetype),
     });
-
-    res.status(201).json({
-      success: true,
-      data: audioFile
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(201).json({ success: true, data: track });
+  } catch (err) {
+    await fs.rm(file.path, { force: true });
+    throw err;
   }
-};
+});
 
-// @desc    Get all audio files for user
-// @route   GET /api/audio
-// @access  Private
-export const getAudioFiles = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const audioFiles = await AudioFile.find({ userId: req.user!._id }).sort({ createdAt: -1 });
+export const getAudioFiles = handle(async (req, res) => {
+  const tracks = await AudioFile.find({ userId: req.user!._id }).sort({ createdAt: -1 });
+  res.json({ success: true, count: tracks.length, data: tracks });
+});
 
-    res.json({
-      success: true,
-      count: audioFiles.length,
-      data: audioFiles
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
+export const getAudioFile = handle(async (req, res) => {
+  res.json({ success: true, data: await findOwn(req) });
+});
 
-// @desc    Get single audio file
-// @route   GET /api/audio/:id
-// @access  Private
-export const getAudioFile = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const audioFile = await AudioFile.findOne({
-      _id: req.params.id,
-      userId: req.user!._id
-    });
+export const streamAudioFile = handle(async (req, res, next) => {
+  const track = await findOwn(req);
+  res.type(track.mimeType);
+  // express answers Range requests itself.
+  res.sendFile(
+    path.basename(track.fileName),
+    { root: uploadDir(), cacheControl: false, headers: { 'Cache-Control': 'private, no-store' } },
+    (err) => err && next(err)
+  );
+});
 
-    if (!audioFile) {
-      res.status(404).json({ success: false, message: 'Audio file not found' });
-      return;
-    }
+export const updateAudioFile = handle(async (req, res) => {
+  const track = await findOwn(req);
+  track.set(pick(req.body, EDITABLE));
+  await track.save();
+  res.json({ success: true, data: track });
+});
 
-    res.json({
-      success: true,
-      data: audioFile
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// @desc    Update audio file metadata
-// @route   PUT /api/audio/:id
-// @access  Private
-export const updateAudioFile = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const audioFile = await AudioFile.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user!._id },
-      req.body,
-      { new: true, runValidators: true }
-    );
-
-    if (!audioFile) {
-      res.status(404).json({ success: false, message: 'Audio file not found' });
-      return;
-    }
-
-    res.json({
-      success: true,
-      data: audioFile
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// @desc    Delete audio file
-// @route   DELETE /api/audio/:id
-// @access  Private
-export const deleteAudioFile = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const audioFile = await AudioFile.findOne({
-      _id: req.params.id,
-      userId: req.user!._id
-    });
-
-    if (!audioFile) {
-      res.status(404).json({ success: false, message: 'Audio file not found' });
-      return;
-    }
-
-    // Delete physical file
-    if (fs.existsSync(audioFile.filePath)) {
-      fs.unlinkSync(audioFile.filePath);
-    }
-
-    await audioFile.deleteOne();
-
-    res.json({
-      success: true,
-      message: 'Audio file deleted successfully'
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
+export const deleteAudioFile = handle(async (req, res) => {
+  const track = await findOwn(req);
+  await fs.rm(fileOnDisk(track.fileName), { force: true });
+  await Promise.all([
+    Playlist.updateMany({ tracks: track._id }, { $pull: { tracks: track._id } }),
+    Project.updateMany(
+      { 'tracks.audioFileId': track._id },
+      { $unset: { 'tracks.$[t].audioFileId': 1 } },
+      {
+        arrayFilters: [{ 't.audioFileId': track._id }],
+      }
+    ),
+  ]);
+  await track.deleteOne();
+  res.json({ success: true, message: 'Audio file deleted successfully' });
+});

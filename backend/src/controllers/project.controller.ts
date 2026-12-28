@@ -1,112 +1,57 @@
-import { Response } from 'express';
-import { AuthRequest } from '../middleware/auth.middleware';
+import { handle, HttpError, idParam, pick } from '../http';
+import { requireOwnTracks } from './ownTracks';
+import type { AuthRequest } from '../middleware/auth.middleware';
 import Project from '../models/Project.model';
+import type { IProject } from '../models/Project.model';
 
-// @desc    Create new project
-// @route   POST /api/projects
-// @access  Private
-export const createProject = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const project = await Project.create({
-      ...req.body,
-      userId: req.user!._id
-    });
+const EDITABLE = ['name', 'description', 'bpm', 'timeSignature', 'key', 'tracks', 'masterVolume'] as const;
 
-    res.status(201).json({
-      success: true,
-      data: project
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// @desc    Get all projects for user
-// @route   GET /api/projects
-// @access  Private
-export const getProjects = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const projects = await Project.find({ userId: req.user!._id }).sort({ updatedAt: -1 });
-
-    res.json({
-      success: true,
-      count: projects.length,
-      data: projects
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// @desc    Get single project
-// @route   GET /api/projects/:id
-// @access  Private
-export const getProject = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const project = await Project.findOne({
-      _id: req.params.id,
-      userId: req.user!._id
-    }).populate('tracks.audioFileId');
-
-    if (!project) {
-      res.status(404).json({ success: false, message: 'Project not found' });
-      return;
+const fieldsFrom = async (req: AuthRequest): Promise<Record<string, unknown>> => {
+  const fields = pick(req.body, EDITABLE);
+  if (fields.tracks !== undefined) {
+    if (!Array.isArray(fields.tracks)) {
+      throw new HttpError(400, 'tracks must be a list');
     }
-
-    res.json({
-      success: true,
-      data: project
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// @desc    Update project
-// @route   PUT /api/projects/:id
-// @access  Private
-export const updateProject = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const project = await Project.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user!._id },
-      req.body,
-      { new: true, runValidators: true }
+    await requireOwnTracks(
+      req.user!._id,
+      fields.tracks.map((t) => t?.audioFileId).filter((id) => id !== null && id !== undefined)
     );
-
-    if (!project) {
-      res.status(404).json({ success: false, message: 'Project not found' });
-      return;
-    }
-
-    res.json({
-      success: true,
-      data: project
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
   }
+  return fields;
 };
 
-// @desc    Delete project
-// @route   DELETE /api/projects/:id
-// @access  Private
-export const deleteProject = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const project = await Project.findOneAndDelete({
-      _id: req.params.id,
-      userId: req.user!._id
-    });
-
-    if (!project) {
-      res.status(404).json({ success: false, message: 'Project not found' });
-      return;
-    }
-
-    res.json({
-      success: true,
-      message: 'Project deleted successfully'
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+const findOwn = async (req: AuthRequest): Promise<IProject> => {
+  const project = await Project.findOne({ _id: idParam(req), userId: req.user!._id });
+  if (!project) {
+    throw new HttpError(404, 'Project not found');
   }
+  return project;
 };
+
+export const createProject = handle(async (req, res) => {
+  const project = await Project.create({ ...(await fieldsFrom(req)), userId: req.user!._id });
+  res.status(201).json({ success: true, data: project });
+});
+
+export const getProjects = handle(async (req, res) => {
+  const projects = await Project.find({ userId: req.user!._id }).sort({ updatedAt: -1 });
+  res.json({ success: true, count: projects.length, data: projects });
+});
+
+export const getProject = handle(async (req, res) => {
+  const project = await findOwn(req);
+  await project.populate({ path: 'tracks.audioFileId', match: { userId: req.user!._id } });
+  res.json({ success: true, data: project });
+});
+
+export const updateProject = handle(async (req, res) => {
+  const project = await findOwn(req);
+  project.set(await fieldsFrom(req));
+  await project.save();
+  res.json({ success: true, data: project });
+});
+
+export const deleteProject = handle(async (req, res) => {
+  await (await findOwn(req)).deleteOne();
+  res.json({ success: true, message: 'Project deleted successfully' });
+});

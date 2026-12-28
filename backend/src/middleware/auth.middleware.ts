@@ -1,43 +1,32 @@
-import { Request, Response, NextFunction } from 'express';
+import type { Request } from 'express';
 import jwt from 'jsonwebtoken';
-import User, { IUser } from '../models/User.model';
+
+import { jwtSecret } from '../config/env';
+import { handle, HttpError } from '../http';
+import type { IUser } from '../models/User.model';
+import User from '../models/User.model';
 
 export interface AuthRequest extends Request {
   user?: IUser;
 }
 
-export const protect = async (
-  req: AuthRequest,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
+const userIdFrom = (header: string | undefined): string => {
+  const token = header?.match(/^Bearer (\S+)$/)?.[1];
+  if (!token) {
+    throw new HttpError(401, 'Not authorized, no token');
+  }
   try {
-    let token: string | undefined;
-
-    if (req.headers.authorization?.startsWith('Bearer')) {
-      token = req.headers.authorization.split(' ')[1];
-    }
-
-    if (!token) {
-      res.status(401).json({ success: false, message: 'Not authorized, no token' });
-      return;
-    }
-
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret') as { id: string };
-      const user = await User.findById(decoded.id).select('-password');
-      
-      if (!user) {
-        res.status(401).json({ success: false, message: 'User not found' });
-        return;
-      }
-
-      req.user = user;
-      next();
-    } catch (error) {
-      res.status(401).json({ success: false, message: 'Not authorized, invalid token' });
-    }
-  } catch (error) {
-    res.status(500).json({ success: false, message: 'Server error in authentication' });
+    return (jwt.verify(token, jwtSecret(), { algorithms: ['HS256'] }) as { id: string }).id;
+  } catch {
+    throw new HttpError(401, 'Not authorized, invalid token');
   }
 };
+
+export const protect = handle(async (req, _res, next) => {
+  const user = await User.findById(userIdFrom(req.headers.authorization));
+  if (!user) {
+    throw new HttpError(401, 'User not found');
+  }
+  req.user = user;
+  next();
+});

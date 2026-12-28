@@ -1,7 +1,7 @@
-import { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 
-export const notFound = (req: Request, res: Response, next: NextFunction) => {
-  const error = new Error(`Not Found - ${req.originalUrl}`);
-  res.status(404);
-  next(error);
+import { HttpError } from '../http';
+
+export const notFound = (req: Request, _res: Response, next: NextFunction): void => {
+  next(new HttpError(404, `Not Found - ${req.originalUrl}`));
 };

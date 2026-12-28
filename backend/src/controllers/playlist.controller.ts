@@ -1,176 +1,74 @@
-import { Response } from 'express';
-import { AuthRequest } from '../middleware/auth.middleware';
+import { handle, HttpError, idParam, pick } from '../http';
+import { requireOwnTracks } from './ownTracks';
+import type { AuthRequest } from '../middleware/auth.middleware';
 import Playlist from '../models/Playlist.model';
+import type { IPlaylist } from '../models/Playlist.model';
 
-// @desc    Create new playlist
-// @route   POST /api/playlists
-// @access  Private
-export const createPlaylist = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const playlist = await Playlist.create({
-      ...req.body,
-      userId: req.user!._id
-    });
+const EDITABLE = ['name', 'description', 'tracks', 'coverImage'] as const;
 
-    res.status(201).json({
-      success: true,
-      data: playlist
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// @desc    Get all playlists for user
-// @route   GET /api/playlists
-// @access  Private
-export const getPlaylists = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const playlists = await Playlist.find({ userId: req.user!._id })
-      .populate('tracks')
-      .sort({ createdAt: -1 });
-
-    res.json({
-      success: true,
-      count: playlists.length,
-      data: playlists
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// @desc    Get single playlist
-// @route   GET /api/playlists/:id
-// @access  Private
-export const getPlaylist = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const playlist = await Playlist.findOne({
-      _id: req.params.id,
-      userId: req.user!._id
-    }).populate('tracks');
-
-    if (!playlist) {
-      res.status(404).json({ success: false, message: 'Playlist not found' });
-      return;
+const fieldsFrom = async (req: AuthRequest): Promise<Record<string, unknown>> => {
+  const fields = pick(req.body, EDITABLE);
+  if (fields.tracks !== undefined) {
+    if (!Array.isArray(fields.tracks)) {
+      throw new HttpError(400, 'tracks must be a list');
     }
-
-    res.json({
-      success: true,
-      data: playlist
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+    await requireOwnTracks(req.user!._id, fields.tracks);
   }
+  return fields;
 };
 
-// @desc    Update playlist
-// @route   PUT /api/playlists/:id
-// @access  Private
-export const updatePlaylist = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const playlist = await Playlist.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user!._id },
-      req.body,
-      { new: true, runValidators: true }
-    ).populate('tracks');
-
-    if (!playlist) {
-      res.status(404).json({ success: false, message: 'Playlist not found' });
-      return;
-    }
-
-    res.json({
-      success: true,
-      data: playlist
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+const findOwn = async (req: AuthRequest): Promise<IPlaylist> => {
+  const playlist = await Playlist.findOne({ _id: idParam(req), userId: req.user!._id });
+  if (!playlist) {
+    throw new HttpError(404, 'Playlist not found');
   }
+  return playlist;
 };
 
-// @desc    Delete playlist
-// @route   DELETE /api/playlists/:id
-// @access  Private
-export const deletePlaylist = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const playlist = await Playlist.findOneAndDelete({
-      _id: req.params.id,
-      userId: req.user!._id
-    });
+// Populates only the owner's tracks, which also covers lists saved before ownership was checked.
+const ownTracks = (req: AuthRequest) => ({ path: 'tracks', match: { userId: req.user!._id } });
 
-    if (!playlist) {
-      res.status(404).json({ success: false, message: 'Playlist not found' });
-      return;
-    }
+export const createPlaylist = handle(async (req, res) => {
+  const playlist = await Playlist.create({ ...(await fieldsFrom(req)), userId: req.user!._id });
+  res.status(201).json({ success: true, data: playlist });
+});
 
-    res.json({
-      success: true,
-      message: 'Playlist deleted successfully'
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
+export const getPlaylists = handle(async (req, res) => {
+  const playlists = await Playlist.find({ userId: req.user!._id }).populate(ownTracks(req)).sort({ createdAt: -1 });
+  res.json({ success: true, count: playlists.length, data: playlists });
+});
 
-// @desc    Add track to playlist
-// @route   POST /api/playlists/:id/tracks/:trackId
-// @access  Private
-export const addTrackToPlaylist = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const playlist = await Playlist.findOne({
-      _id: req.params.id,
-      userId: req.user!._id
-    });
+export const getPlaylist = handle(async (req, res) => {
+  const playlist = await findOwn(req);
+  res.json({ success: true, data: await playlist.populate(ownTracks(req)) });
+});
 
-    if (!playlist) {
-      res.status(404).json({ success: false, message: 'Playlist not found' });
-      return;
-    }
+export const updatePlaylist = handle(async (req, res) => {
+  const playlist = await findOwn(req);
+  playlist.set(await fieldsFrom(req));
+  await playlist.save();
+  res.json({ success: true, data: await playlist.populate(ownTracks(req)) });
+});
 
-    // Add track if not already in playlist
-    if (!playlist.tracks.includes(req.params.trackId as any)) {
-      playlist.tracks.push(req.params.trackId as any);
-      await playlist.save();
-    }
+export const deletePlaylist = handle(async (req, res) => {
+  await (await findOwn(req)).deleteOne();
+  res.json({ success: true, message: 'Playlist deleted successfully' });
+});
 
-    await playlist.populate('tracks');
+export const addTrackToPlaylist = handle(async (req, res) => {
+  const playlist = await findOwn(req);
+  const trackId = idParam(req, 'trackId');
+  await requireOwnTracks(req.user!._id, [trackId]).catch(() => {
+    throw new HttpError(404, 'Audio file not found');
+  });
+  playlist.tracks.addToSet(trackId);
+  await playlist.save();
+  res.json({ success: true, data: await playlist.populate(ownTracks(req)) });
+});
 
-    res.json({
-      success: true,
-      data: playlist
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// @desc    Remove track from playlist
-// @route   DELETE /api/playlists/:id/tracks/:trackId
-// @access  Private
-export const removeTrackFromPlaylist = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const playlist = await Playlist.findOne({
-      _id: req.params.id,
-      userId: req.user!._id
-    });
-
-    if (!playlist) {
-      res.status(404).json({ success: false, message: 'Playlist not found' });
-      return;
-    }
-
-    playlist.tracks = playlist.tracks.filter(
-      track => track.toString() !== req.params.trackId
-    );
-    await playlist.save();
-    await playlist.populate('tracks');
-
-    res.json({
-      success: true,
-      data: playlist
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
+export const removeTrackFromPlaylist = handle(async (req, res) => {
+  const playlist = await findOwn(req);
+  playlist.tracks.pull(idParam(req, 'trackId'));
+  await playlist.save();
+  res.json({ success: true, data: await playlist.populate(ownTracks(req)) });
+});

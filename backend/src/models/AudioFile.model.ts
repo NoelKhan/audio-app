@@ -1,4 +1,5 @@
-import mongoose, { Document, Schema } from 'mongoose';
+import type { Document } from 'mongoose';
+import mongoose, { Schema } from 'mongoose';
 
 export interface IAudioFile extends Document {
   userId: mongoose.Types.ObjectId;
@@ -8,7 +9,6 @@ export interface IAudioFile extends Document {
   genre?: string;
   duration: number; // in seconds
   fileName: string;
-  filePath: string;
   fileSize: number; // in bytes
   mimeType: string;
   waveformData?: number[]; // For visualization
@@ -26,69 +26,65 @@ const AudioFileSchema = new Schema<IAudioFile>(
       type: Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      index: true
+      index: true,
     },
     title: {
       type: String,
       required: [true, 'Title is required'],
-      trim: true
+      trim: true,
     },
     artist: {
       type: String,
-      trim: true
+      trim: true,
     },
     album: {
       type: String,
-      trim: true
+      trim: true,
     },
     genre: {
       type: String,
-      trim: true
+      trim: true,
     },
     duration: {
       type: Number,
-      required: true
+      required: true,
     },
     fileName: {
       type: String,
-      required: true
-    },
-    filePath: {
-      type: String,
-      required: true
+      required: true,
     },
     fileSize: {
       type: Number,
-      required: true
+      required: true,
     },
     mimeType: {
       type: String,
       required: true,
-      enum: ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/flac']
+      enum: ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/flac'],
     },
     waveformData: {
       type: [Number],
-      default: []
+      default: [],
     },
     bpm: {
       type: Number,
       min: 0,
-      max: 300
+      max: 300,
     },
     key: {
-      type: String
+      type: String,
     },
     tags: {
       type: [String],
-      default: []
+      default: [],
     },
     isProcessed: {
       type: Boolean,
-      default: false
-    }
+      default: false,
+    },
   },
   {
-    timestamps: true
+    timestamps: true,
   }
 );
 

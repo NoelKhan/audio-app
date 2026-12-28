@@ -1,56 +1,21 @@
-import { Response } from 'express';
-import { AuthRequest } from '../middleware/auth.middleware';
-import User from '../models/User.model';
+import { handle, HttpError, pick } from '../http';
+import type { AuthRequest } from '../middleware/auth.middleware';
 
-// @desc    Get user profile
-// @route   GET /api/users/:id
-// @access  Private
-export const getUserProfile = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const user = await User.findById(req.params.id);
-
-    if (!user) {
-      res.status(404).json({ success: false, message: 'User not found' });
-      return;
-    }
-
-    res.json({
-      success: true,
-      data: user
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
+const requireSelf = (req: AuthRequest): void => {
+  if (req.params.id !== req.user!._id.toString()) {
+    throw new HttpError(403, 'You can only use your own profile');
   }
 };
 
-// @desc    Update user profile
-// @route   PUT /api/users/:id
-// @access  Private
-export const updateUserProfile = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    if (req.params.id !== req.user!._id.toString()) {
-      res.status(403).json({ success: false, message: 'Not authorized to update this profile' });
-      return;
-    }
+export const getUserProfile = handle(async (req, res) => {
+  requireSelf(req);
+  res.json({ success: true, data: req.user });
+});
 
-    const { username, email, avatar } = req.body;
-
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
-      { username, email, avatar },
-      { new: true, runValidators: true }
-    );
-
-    if (!user) {
-      res.status(404).json({ success: false, message: 'User not found' });
-      return;
-    }
-
-    res.json({
-      success: true,
-      data: user
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
+export const updateUserProfile = handle(async (req, res) => {
+  requireSelf(req);
+  const user = req.user!;
+  user.set(pick(req.body, ['username', 'email', 'avatar']));
+  await user.save();
+  res.json({ success: true, data: user });
+});

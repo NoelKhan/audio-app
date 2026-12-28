@@ -1,49 +1,42 @@
-import multer from 'multer';
-import path from 'path';
+import { randomUUID } from 'crypto';
 import fs from 'fs';
 
-// Ensure upload directory exists
-const uploadDir = path.join(__dirname, '../../uploads/audio');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
+import multer from 'multer';
 
-// Configure storage
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, `audio-${uniqueSuffix}${path.extname(file.originalname)}`);
-  }
-});
+import { maxFileSize, uploadDir } from '../config/env';
+import { HttpError } from '../http';
 
-// File filter for audio files only
-const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-  const allowedMimeTypes = [
-    'audio/mpeg',
-    'audio/mp3',
-    'audio/wav',
-    'audio/wave',
-    'audio/x-wav',
-    'audio/ogg',
-    'audio/mp4',
-    'audio/flac'
-  ];
-
-  if (allowedMimeTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(new Error('Invalid file type. Only audio files are allowed.'));
-  }
+// Browsers name the same format differently; each name maps to the one we store.
+const FORMATS: Record<string, { mimeType: string; extension: string }> = {
+  'audio/mpeg': { mimeType: 'audio/mpeg', extension: '.mp3' },
+  'audio/mp3': { mimeType: 'audio/mpeg', extension: '.mp3' },
+  'audio/wav': { mimeType: 'audio/wav', extension: '.wav' },
+  'audio/wave': { mimeType: 'audio/wav', extension: '.wav' },
+  'audio/x-wav': { mimeType: 'audio/wav', extension: '.wav' },
+  'audio/vnd.wave': { mimeType: 'audio/wav', extension: '.wav' },
+  'audio/ogg': { mimeType: 'audio/ogg', extension: '.ogg' },
+  'audio/mp4': { mimeType: 'audio/mp4', extension: '.m4a' },
+  'audio/x-m4a': { mimeType: 'audio/mp4', extension: '.m4a' },
+  'audio/flac': { mimeType: 'audio/flac', extension: '.flac' },
+  'audio/x-flac': { mimeType: 'audio/flac', extension: '.flac' },
 };
 
-// Create multer instance
+export const storedMimeType = (sent: string): string => FORMATS[sent].mimeType;
+
 export const uploadAudio = multer({
-  storage,
-  fileFilter,
-  limits: {
-    fileSize: parseInt(process.env.MAX_FILE_SIZE || '100000000') // 100MB default
-  }
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => {
+      const dir = uploadDir();
+      fs.mkdir(dir, { recursive: true }, (err) => cb(err, dir));
+    },
+    filename: (_req, file, cb) => cb(null, `${randomUUID()}${FORMATS[file.mimetype].extension}`),
+  }),
+  fileFilter: (_req, file, cb) => {
+    if (Object.hasOwn(FORMATS, file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new HttpError(400, 'Only MP3, WAV, OGG, M4A and FLAC files can be uploaded'));
+    }
+  },
+  limits: { fileSize: maxFileSize(), files: 1 },
 });
