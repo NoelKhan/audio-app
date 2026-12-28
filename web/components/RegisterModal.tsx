@@ -2,23 +2,21 @@
 
 import { useState } from 'react';
 import { X, UserPlus } from 'lucide-react';
+import Dialog from './Dialog';
 
 interface RegisterModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onRegister: (username: string, email: string, password: string) => Promise<void>;
   onSwitchToLogin: () => void;
 }
 
-export default function RegisterModal({ isOpen, onClose, onRegister, onSwitchToLogin }: RegisterModalProps) {
+export default function RegisterModal({ onClose, onRegister, onSwitchToLogin }: RegisterModalProps) {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,13 +45,13 @@ export default function RegisterModal({ isOpen, onClose, onRegister, onSwitchToL
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50">
+    <Dialog label="Create an account" onClose={onClose}>
       <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-8 w-full max-w-md border border-purple-500/30 shadow-2xl">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
             Join My Personal DJ
           </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors">
+          <button onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-white transition-colors">
             <X size={24} />
           </button>
         </div>
@@ -156,6 +154,6 @@ export default function RegisterModal({ isOpen, onClose, onRegister, onSwitchToL
           </p>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -2,21 +2,19 @@
 
 import { useState } from 'react';
 import { X, LogIn } from 'lucide-react';
+import Dialog from './Dialog';
 
 interface LoginModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onLogin: (email: string, password: string) => Promise<void>;
   onSwitchToRegister: () => void;
 }
 
-export default function LoginModal({ isOpen, onClose, onLogin, onSwitchToRegister }: LoginModalProps) {
+export default function LoginModal({ onClose, onLogin, onSwitchToRegister }: LoginModalProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,7 +32,7 @@ export default function LoginModal({ isOpen, onClose, onLogin, onSwitchToRegiste
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50">
+    <Dialog label="Sign in" onClose={onClose}>
       <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-8 w-full max-w-md border border-purple-500/30 shadow-2xl">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
@@ -110,6 +108,6 @@ export default function LoginModal({ isOpen, onClose, onLogin, onSwitchToRegiste
           </p>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { getToken, LOGIN_EXPIRED } from '../lib/apiClient';
 import { authService, User } from '../services/auth.service';
 
@@ -26,17 +26,18 @@ export const useAuth = () => {
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  /** Goes up whenever the user is decided, so an older answer still on its way is ignored. */
+  const latest = useRef(0);
 
   useEffect(() => {
     let active = true;
-    let latest = 0;
     const signedOut = () => {
-      latest += 1; // An answer still on its way must not sign the user back in.
+      latest.current += 1;
       setUser(null);
     };
     const check = () => {
-      const turn = ++latest;
-      const current = () => active && turn === latest;
+      const turn = ++latest.current;
+      const current = () => active && turn === latest.current;
       (getToken() ? authService.getCurrentUser() : Promise.resolve(null))
         .then((found) => current() && setUser(found))
         .catch(() => current() && setUser(null))
@@ -58,14 +59,19 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
   }, []);
 
+  const decide = (next: User | null) => {
+    latest.current += 1;
+    setUser(next);
+  };
+
   const value: AuthContextType = {
     user,
     loading,
-    login: async (email, password) => setUser(await authService.login({ email, password })),
-    register: async (username, email, password) => setUser(await authService.register({ username, email, password })),
+    login: async (email, password) => decide(await authService.login({ email, password })),
+    register: async (username, email, password) => decide(await authService.register({ username, email, password })),
     logout: () => {
       authService.logout();
-      setUser(null);
+      decide(null);
     },
   };
 

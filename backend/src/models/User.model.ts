@@ -12,6 +12,9 @@ export interface IUser extends Document {
   comparePassword(candidatePassword: string): Promise<boolean>;
 }
 
+// The length is checked first, and the pattern cannot backtrack for long, so no input can hold up the server.
+const isEmail = (value: string): boolean => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
 const UserSchema = new Schema<IUser>(
   {
     username: {
@@ -28,7 +31,7 @@ const UserSchema = new Schema<IUser>(
       unique: true,
       lowercase: true,
       trim: true,
-      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email'],
+      validate: { validator: isEmail, message: 'Please provide a valid email' },
     },
     password: {
       type: String,

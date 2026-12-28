@@ -7,9 +7,12 @@ export const getToken = (): string | null => (typeof window === 'undefined' ? nu
 export const setToken = (token: string): void => localStorage.setItem('token', token);
 export const removeToken = (): void => localStorage.removeItem('token');
 
+const SIGN_IN_PATHS = ['/api/auth/login', '/api/auth/register'];
+
 const request = async (method: string, path: string, body?: unknown): Promise<Response> => {
   const headers: Record<string, string> = {};
-  const token = getToken();
+  // Signing in needs no saved login, and a wrong password there must not end one.
+  const token = SIGN_IN_PATHS.includes(path) ? null : getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
@@ -26,7 +29,8 @@ const request = async (method: string, path: string, body?: unknown): Promise<Re
   }
   if (response.ok) return response;
 
-  if (response.status === 401 && token) {
+  // Only the login this request used has expired; a newer one stays.
+  if (response.status === 401 && token && token === getToken()) {
     removeToken();
     window.dispatchEvent(new Event(LOGIN_EXPIRED));
   }

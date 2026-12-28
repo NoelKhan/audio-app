@@ -168,3 +168,25 @@ test('a malformed length gives 400', async () => {
   const a = await signUp(ctx.app);
   expect((await upload(ctx.app, a.auth, { 'duration[a]': '1' })).status).toBe(400);
 });
+
+test('a field name with brackets is refused at once instead of building a huge list', async () => {
+  const a = await signUp(ctx.app);
+  const started = Date.now();
+  expect((await upload(ctx.app, a.auth, { 'tags[50000000]': 'x' })).status).toBe(400);
+  expect(Date.now() - started).toBeLessThan(500);
+});
+
+test('a malformed upload form gives 400', async () => {
+  const a = await signUp(ctx.app);
+  const res = await request(ctx.app)
+    .post('/api/audio/upload')
+    .set('Authorization', a.auth)
+    .set('Content-Type', 'multipart/form-data')
+    .send('x');
+  expect(res.status).toBe(400);
+});
+
+test('an accented file name is kept as the title', async () => {
+  const a = await signUp(ctx.app);
+  expect((await upload(ctx.app, a.auth, {}, { filename: 'Café.wav' })).body.data.title).toBe('Café');
+});

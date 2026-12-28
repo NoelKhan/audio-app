@@ -92,3 +92,24 @@ describe.each(['playlists', 'projects'])('%s', (kind) => {
     expect(res.text).not.toContain('Private demo');
   });
 });
+
+test("a list of old playlists hides someone else's track, and so does a change to one", async () => {
+  const track = await secretTrack();
+  const a = await signUp(ctx.app);
+  const id = (await api('post', '/api/playlists', a.auth).send({ name: 'Old' })).body.data._id;
+  const { default: Playlist } = await import('../src/models/Playlist.model');
+  await Playlist.updateOne({ _id: id }, { tracks: [track] });
+  expect((await api('get', '/api/playlists', a.auth)).text).not.toContain('Private demo');
+  expect((await api('put', `/api/playlists/${id}`, a.auth).send({ name: 'New' })).text).not.toContain('Private demo');
+});
+
+test('a project keeps its parts, without the sound, when a track is deleted', async () => {
+  const a = await signUp(ctx.app);
+  const [gone, kept] = [(await upload(ctx.app, a.auth)).body.data._id, (await upload(ctx.app, a.auth)).body.data._id];
+  const parts = [gone, kept].map((audioFileId, i) => ({ id: `${i}`, type: 'audio', name: 'T', audioFileId }));
+  const id = (await api('post', '/api/projects', a.auth).send({ name: 'P', tracks: parts })).body.data._id;
+  await api('delete', `/api/audio/${gone}`, a.auth);
+  const { tracks } = (await api('get', '/api/projects', a.auth)).body.data[0];
+  expect(tracks.map((t: any) => t.audioFileId)).toEqual([undefined, kept]);
+  expect((await api('put', `/api/projects/${id}`, a.auth).send({ tracks })).status).toBe(200);
+});

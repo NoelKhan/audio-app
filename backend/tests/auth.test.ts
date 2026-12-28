@@ -85,3 +85,12 @@ test("one user cannot change another user's profile", async () => {
   const me = await request(ctx.app).get('/api/auth/me').set('Authorization', b.auth);
   expect(me.body.data.username).toBe(b.username);
 });
+
+test('a hostile email is refused at once instead of blocking the server', async () => {
+  const started = Date.now();
+  const res = await request(ctx.app)
+    .post('/api/auth/register')
+    .send({ username: 'hostile', email: `${'@.'.repeat(2000)} x`, password: 'correct-horse' });
+  expect(res.status).toBe(400);
+  expect(Date.now() - started).toBeLessThan(1000);
+});

@@ -15,7 +15,7 @@ const router = Router();
 
 router.use(protect); // Protect all routes
 
-router.post('/upload', uploadAudio.single('audio'), uploadAudioFile);
+router.post('/upload', uploadAudio, uploadAudioFile);
 router.get('/', getAudioFiles);
 router.get('/:id', getAudioFile);
 router.get('/:id/stream', streamAudioFile);

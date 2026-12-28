@@ -50,18 +50,12 @@ export default function Home() {
         )}
       </div>
 
-      <LoginModal
-        isOpen={form === 'login'}
-        onClose={() => setForm(null)}
-        onLogin={login}
-        onSwitchToRegister={() => setForm('register')}
-      />
-      <RegisterModal
-        isOpen={form === 'register'}
-        onClose={() => setForm(null)}
-        onRegister={register}
-        onSwitchToLogin={() => setForm('login')}
-      />
+      {!user && form === 'login' && (
+        <LoginModal onClose={() => setForm(null)} onLogin={login} onSwitchToRegister={() => setForm('register')} />
+      )}
+      {!user && form === 'register' && (
+        <RegisterModal onClose={() => setForm(null)} onRegister={register} onSwitchToLogin={() => setForm('login')} />
+      )}
     </main>
   );
 }

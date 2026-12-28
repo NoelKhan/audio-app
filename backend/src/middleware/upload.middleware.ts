@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import fs from 'fs';
 
+import type { RequestHandler } from 'express';
 import multer from 'multer';
 
 import { maxFileSize, uploadDir } from '../config/env';
@@ -23,7 +24,8 @@ const FORMATS: Record<string, { mimeType: string; extension: string }> = {
 
 export const storedMimeType = (sent: string): string => FORMATS[sent].mimeType;
 
-export const uploadAudio = multer({
+const upload = multer({
+  defParamCharset: 'utf8',
   storage: multer.diskStorage({
     destination: (_req, _file, cb) => {
       const dir = uploadDir();
@@ -38,6 +40,14 @@ export const uploadAudio = multer({
       cb(new HttpError(400, 'Only MP3, WAV, OGG, M4A and FLAC files can be uploaded'));
     }
   },
-  // Text fields are held in memory, so they are limited too.
-  limits: { fileSize: maxFileSize(), files: 1, fields: 10, fieldSize: 10_000 },
-});
+  // Text fields are held in memory, so they are limited too. A name like tags[4000000000] would build a list that long.
+  limits: { fileSize: maxFileSize(), files: 1, fields: 10, fieldSize: 10_000, fieldNestingDepth: 0 },
+}).single('audio');
+
+// The form parser reports a broken form as a plain Error; everything else keeps its own type or code.
+const isBrokenForm = (err: unknown): boolean => err instanceof Error && err.constructor === Error && !('code' in err);
+
+export const uploadAudio: RequestHandler = (req, res, next) =>
+  upload(req, res, (err: unknown) =>
+    next(isBrokenForm(err) ? new HttpError(400, 'The upload is not a valid form') : err)
+  );

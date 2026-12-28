@@ -62,7 +62,8 @@ export default function Library() {
   };
 
   const step = (by: number) => {
-    const index = tracks?.findIndex((t) => t._id === playing?.track._id) ?? -1;
+    const from = loadingTrack ?? playing?.track;
+    const index = tracks?.findIndex((t) => t._id === from?._id) ?? -1;
     const next = index < 0 ? undefined : tracks?.[index + by];
     if (next) void play(next);
   };
@@ -202,7 +203,9 @@ export default function Library() {
               autoPlay
               src={playing.url}
               aria-label={`Now playing: ${playing.track.title}`}
-              onEnded={() => step(1)}
+              onEnded={() => {
+                if (!loadingTrack) step(1); // Otherwise the track already asked for comes next.
+              }}
               onError={() => setError(`This browser cannot play “${playing.track.title}”.`)}
               className="min-w-0 flex-1"
             />

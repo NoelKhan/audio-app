@@ -5,7 +5,13 @@ import Home from '@/app/page';
 import { AuthProvider } from '@/contexts/AuthContext';
 
 // jsdom cannot decode sound, so only the length reader is replaced.
-vi.mock('@/lib/duration', () => ({ readDuration: async () => 61 }));
+const length = vi.hoisted(() => ({ read: async () => 61 }));
+vi.mock('@/lib/duration', () => ({ readDuration: () => length.read() }));
+
+// jsdom has no modal dialogs.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true;
+};
 
 type Track = { _id: string; title: string; artist?: string; duration: number; mimeType: string };
 const song = (n: number): Track => ({
@@ -28,6 +34,7 @@ beforeEach(() => {
   calls = [];
   failWith = null;
   hold = null;
+  length.read = async () => 61;
   localStorage.clear();
   URL.createObjectURL = vi.fn(() => 'blob:song');
   URL.revokeObjectURL = vi.fn();
@@ -227,4 +234,133 @@ test('playing a track during an upload does not hide the upload', async () => {
   expect((screen.getByLabelText('Upload audio') as HTMLInputElement).disabled).toBe(true);
   await release();
   expect(await screen.findByText('one')).toBeTruthy();
+});
+
+const otherTab = (token: string | null) => {
+  if (token) localStorage.setItem('token', token);
+  else localStorage.removeItem('token');
+  act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'token', newValue: token })));
+};
+const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 50)));
+
+test('signing out while a length is read sends nothing to the next account', async () => {
+  const user = open();
+  await screen.findByText(/no tracks yet/i);
+  let release = (_seconds: number) => {};
+  length.read = () => new Promise((r) => (release = r));
+  await user.upload(screen.getByLabelText('Upload audio'), file('one.wav'));
+  await user.click(screen.getByRole('button', { name: 'Sign out' }));
+  localStorage.setItem('token', 'tok');
+  release(1);
+  await settle();
+  expect(uploadsSent()).toBe(0);
+});
+
+test('a slow track does not replace one chosen after it', async () => {
+  tracks = [song(1), song(2)];
+  const user = open();
+  const release = holdCalls((_m, path) => path.endsWith('/t1/stream'));
+  await user.click(await screen.findByRole('button', { name: 'Play Song 1' }));
+  await user.click(screen.getByRole('button', { name: 'Play Song 2' }));
+  await screen.findByLabelText('Now playing: Song 2');
+  await release();
+  await settle();
+  expect(screen.getByLabelText('Now playing: Song 2')).toBeTruthy();
+});
+
+test('deleting a track does not cancel a different one that is loading', async () => {
+  tracks = [song(1), song(2)];
+  vi.stubGlobal('confirm', () => true);
+  const user = open();
+  const release = holdCalls((_m, path) => path.endsWith('/t2/stream'));
+  await user.click(await screen.findByRole('button', { name: 'Play Song 2' }));
+  await user.click(screen.getByRole('button', { name: 'Delete Song 1' }));
+  await waitFor(() => expect(screen.queryByText('Song 1')).toBeNull());
+  await release();
+  expect(await screen.findByLabelText('Now playing: Song 2')).toBeTruthy();
+});
+
+test('a track ending does not override the one already asked for, and Next moves on from it', async () => {
+  tracks = [song(1), song(2), song(3), song(4)];
+  const user = open();
+  await user.click(await screen.findByRole('button', { name: 'Play Song 1' }));
+  const player = await screen.findByLabelText('Now playing: Song 1');
+  const release = holdCalls((_m, path) => path.endsWith('/t3/stream'));
+  await user.click(screen.getByRole('button', { name: 'Play Song 3' }));
+  act(() => void player.dispatchEvent(new Event('ended')));
+  await settle();
+  expect(calls.some((c) => c.path === '/api/audio/t2/stream')).toBe(false);
+  await user.click(screen.getByRole('button', { name: 'Next track' }));
+  expect(await screen.findByLabelText('Now playing: Song 4')).toBeTruthy();
+  await release();
+});
+
+test('the sign-in form is empty again after signing out', async () => {
+  const user = open(false);
+  await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+  await user.type(screen.getByLabelText('Email'), 's@example.com');
+  await user.type(screen.getByLabelText('Password'), 'password');
+  await user.click(screen.getByRole('button', { name: 'Login' }));
+  await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+  await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+  expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('');
+  expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe('');
+});
+
+test.each(['Sign in', 'Create an account'])(
+  'the "%s" form is a dialog with focus inside and a named close button',
+  async (name) => {
+    const user = open(false);
+    await user.click(await screen.findByRole('button', { name }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.tagName).toBe('INPUT');
+    act(() => void dialog.dispatchEvent(new Event('cancel', { cancelable: true })));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(screen.getByRole('button', { name }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  }
+);
+
+test('signing in from another tab opens the library here and closes the form', async () => {
+  tracks = [song(1)];
+  const user = open(false);
+  await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+  otherTab('tok');
+  expect(await screen.findByText('Song 1')).toBeTruthy();
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('signing in never sends a saved login along', async () => {
+  const user = open(false);
+  await user.click(await screen.findByRole('button', { name: 'Sign in' }));
+  localStorage.setItem('token', 'tok');
+  await user.type(screen.getByLabelText('Email'), 's@example.com');
+  await user.type(screen.getByLabelText('Password'), 'password{Enter}');
+  await screen.findByRole('button', { name: 'Sign out' });
+  expect(calls.find((c) => c.path === '/api/auth/login')!.auth).toBeNull();
+});
+
+test('a late answer about a saved login does not sign the user back in', async () => {
+  const release = holdCalls((_m, path) => path === '/api/auth/me');
+  open();
+  await waitFor(() => expect(calls).toHaveLength(1));
+  otherTab(null);
+  await release();
+  await settle();
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy();
+});
+
+test('a refusal of an old login leaves a newer one alone', async () => {
+  tracks = [song(1)];
+  const user = open();
+  await screen.findByText('Song 1');
+  const release = holdCalls((_m, path) => path.endsWith('/stream'));
+  failWith = { method: 'GET', status: 401, message: 'Not authorized, invalid token' };
+  await user.click(screen.getByRole('button', { name: 'Play Song 1' }));
+  localStorage.setItem('token', 'newer');
+  await release();
+  await settle();
+  expect(localStorage.getItem('token')).toBe('newer');
 });
