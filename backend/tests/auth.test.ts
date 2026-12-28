@@ -77,3 +77,11 @@ test('broken JSON gives 400', async () => {
   const res = await request(ctx.app).post('/api/auth/login').set('Content-Type', 'application/json').send('{"email":');
   expect(res.status).toBe(400);
 });
+
+test("one user cannot change another user's profile", async () => {
+  const [a, b] = [await signUp(ctx.app), await signUp(ctx.app)];
+  const res = await request(ctx.app).put(`/api/users/${b.id}`).set('Authorization', a.auth).send({ username: 'taken' });
+  expect(res.status).toBe(403);
+  const me = await request(ctx.app).get('/api/auth/me').set('Authorization', b.auth);
+  expect(me.body.data.username).toBe(b.username);
+});

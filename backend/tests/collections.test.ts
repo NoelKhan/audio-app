@@ -68,3 +68,27 @@ describe('projects', () => {
     expect((await api('get', '/api/projects', b.auth)).body.data).toHaveLength(0);
   });
 });
+
+describe.each(['playlists', 'projects'])('%s', (kind) => {
+  test('cannot be read, changed or deleted by another user', async () => {
+    const [a, b] = [await signUp(ctx.app), await signUp(ctx.app)];
+    const url = `/api/${kind}/${(await api('post', `/api/${kind}`, a.auth).send({ name: 'Mine' })).body.data._id}`;
+    expect((await api('get', url, b.auth)).status).toBe(404);
+    expect((await api('put', url, b.auth).send({ name: 'Taken' })).status).toBe(404);
+    expect((await api('delete', url, b.auth)).status).toBe(404);
+    expect((await api('get', url, a.auth)).body.data.name).toBe('Mine');
+  });
+
+  test("saved before the ownership check still hide someone else's track", async () => {
+    const track = await secretTrack();
+    const a = await signUp(ctx.app);
+    const id = (await api('post', `/api/${kind}`, a.auth).send({ name: 'Old' })).body.data._id;
+    const { default: Model } =
+      kind === 'playlists' ? await import('../src/models/Playlist.model') : await import('../src/models/Project.model');
+    const tracks = kind === 'playlists' ? [track] : [{ id: '1', type: 'audio', name: 'T', audioFileId: track }];
+    await (Model as any).updateOne({ _id: id }, { tracks });
+    const res = await api('get', `/api/${kind}/${id}`, a.auth);
+    expect(res.status).toBe(200);
+    expect(res.text).not.toContain('Private demo');
+  });
+});

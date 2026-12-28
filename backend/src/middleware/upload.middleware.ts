@@ -38,5 +38,6 @@ export const uploadAudio = multer({
       cb(new HttpError(400, 'Only MP3, WAV, OGG, M4A and FLAC files can be uploaded'));
     }
   },
-  limits: { fileSize: maxFileSize(), files: 1 },
+  // Text fields are held in memory, so they are limited too.
+  limits: { fileSize: maxFileSize(), files: 1, fields: 10, fieldSize: 10_000 },
 });

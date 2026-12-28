@@ -120,3 +120,51 @@ test('a badly formed id gives 404', async () => {
   const a = await signUp(ctx.app);
   expect((await request(ctx.app).get('/api/audio/not-an-id').set('Authorization', a.auth)).status).toBe(404);
 });
+
+test("another user cannot change or delete a track, and its owner's file survives", async () => {
+  const [a, b] = [await signUp(ctx.app), await signUp(ctx.app)];
+  const id = (await upload(ctx.app, a.auth, { title: 'Mine' })).body.data._id;
+  const put = await request(ctx.app).put(`/api/audio/${id}`).set('Authorization', b.auth).send({ title: 'Taken' });
+  expect(put.status).toBe(404);
+  expect((await request(ctx.app).delete(`/api/audio/${id}`).set('Authorization', b.auth)).status).toBe(404);
+  const mine = await request(ctx.app).get(`/api/audio/${id}/stream`).set('Authorization', a.auth);
+  expect(mine.status).toBe(200);
+  expect((await request(ctx.app).get(`/api/audio/${id}`).set('Authorization', a.auth)).body.data.title).toBe('Mine');
+});
+
+test('the stored file name cannot be pointed at another file', async () => {
+  const [a, b] = [await signUp(ctx.app), await signUp(ctx.app)];
+  const mine = (await upload(ctx.app, a.auth)).body.data;
+  const theirs = (await upload(ctx.app, b.auth)).body.data;
+  const res = await request(ctx.app)
+    .put(`/api/audio/${mine._id}`)
+    .set('Authorization', a.auth)
+    .send({ fileName: theirs.fileName });
+  expect(res.body.data.fileName).toBe(mine.fileName);
+  await request(ctx.app).delete(`/api/audio/${mine._id}`).set('Authorization', a.auth);
+  expect(ctx.storedFiles()).toContain(theirs.fileName);
+  expect(ctx.storedFiles()).not.toContain(mine.fileName);
+});
+
+test('a missing file gives 404 without revealing the folder', async () => {
+  const a = await signUp(ctx.app);
+  const track = (await upload(ctx.app, a.auth)).body.data;
+  fs.rmSync(path.join(ctx.uploadDir, track.fileName));
+  const res = await request(ctx.app).get(`/api/audio/${track._id}/stream`).set('Authorization', a.auth);
+  expect(res.status).toBe(404);
+  expect(res.text).not.toContain(track.fileName);
+});
+
+test('an upload with a flood of extra fields is refused and leaves nothing on disk', async () => {
+  const a = await signUp(ctx.app);
+  const before = ctx.storedFiles();
+  const flood = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`f${i}`, 'x']));
+  expect((await upload(ctx.app, a.auth, flood)).status).toBe(400);
+  expect((await upload(ctx.app, a.auth, { artist: 'x'.repeat(20_000) })).status).toBe(400);
+  expect(ctx.storedFiles()).toEqual(before);
+});
+
+test('a malformed length gives 400', async () => {
+  const a = await signUp(ctx.app);
+  expect((await upload(ctx.app, a.auth, { 'duration[a]': '1' })).status).toBe(400);
+});

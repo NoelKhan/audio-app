@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Play, SkipBack, SkipForward, Trash2, Upload } from 'lucide-react';
 import { readDuration } from '@/lib/duration';
 import { audioService, type AudioFile } from '@/services/audio.service';
@@ -12,40 +12,54 @@ const clock = (seconds: number): string =>
 
 export default function Library() {
   const [tracks, setTracks] = useState<AudioFile[] | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [playing, setPlaying] = useState<{ track: AudioFile; url: string } | null>(null);
-  const [busy, setBusy] = useState('');
+  const [loadingTrack, setLoadingTrack] = useState<AudioFile | null>(null);
+  const [uploading, setUploading] = useState('');
   const [error, setError] = useState('');
-  const lastPlay = useRef(0);
+  const mounted = useRef(false);
+  /** The track asked for last; a new object for every request, so an older answer never matches. */
+  const wanted = useRef<{ id: string } | null>(null);
+
+  // Signing out removes this page: nothing may be sent or kept after that.
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      wanted.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
     audioService
       .getAll()
       .then((list) => active && setTracks(list))
-      .catch((err) => active && setError(messageOf(err)));
+      .catch((err) => active && setLoadError(messageOf(err)));
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
   // Frees each sound once another replaces it or the page closes.
   const url = playing?.url;
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
 
-  const play = useCallback(async (track: AudioFile) => {
-    const turn = ++lastPlay.current;
+  const play = async (track: AudioFile) => {
+    const request = { id: track._id };
+    wanted.current = request;
     setError('');
-    setBusy(`Loading ${track.title}…`);
+    setLoadingTrack(track);
     try {
       const sound = await audioService.getSound(track._id);
-      // Ignore a slow answer when another track was chosen meanwhile.
-      if (turn === lastPlay.current) setPlaying({ track, url: URL.createObjectURL(sound) });
+      if (wanted.current === request) setPlaying({ track, url: URL.createObjectURL(sound) });
     } catch (err) {
-      if (turn === lastPlay.current) setError(messageOf(err));
+      if (wanted.current === request) setError(messageOf(err));
     } finally {
-      if (turn === lastPlay.current) setBusy('');
+      if (wanted.current === request) setLoadingTrack(null);
     }
-  }, []);
+  };
 
   const step = (by: number) => {
     const index = tracks?.findIndex((t) => t._id === playing?.track._id) ?? -1;
@@ -57,17 +71,21 @@ export default function Library() {
     setError('');
     const failures: string[] = [];
     for (const file of files) {
-      setBusy(`Uploading ${file.name}…`);
+      setUploading(`Uploading ${file.name}…`);
       try {
         const title = file.name.replace(/\.[^.]+$/, '') || file.name;
-        const track = await audioService.upload(file, title, await readDuration(file));
+        const duration = await readDuration(file);
+        // Stops a batch at sign-out, or the rest would go to whoever signs in next.
+        if (!mounted.current) return;
+        const track = await audioService.upload(file, title, duration);
         setTracks((list) => [track, ...(list ?? [])]);
       } catch (err) {
         failures.push(`${file.name}: ${messageOf(err)}`);
       }
+      if (!mounted.current) return;
     }
-    setBusy('');
-    setError(failures.join(' '));
+    setUploading('');
+    if (failures.length) setError(failures.join(' '));
   };
 
   const remove = async (track: AudioFile) => {
@@ -76,15 +94,27 @@ export default function Library() {
     try {
       await audioService.delete(track._id);
       setTracks((list) => list?.filter((t) => t._id !== track._id) ?? null);
-      if (playing?.track._id === track._id) setPlaying(null);
+      setPlaying((now) => (now?.track._id === track._id ? null : now));
+      if (wanted.current?.id === track._id) {
+        wanted.current = null;
+        setLoadingTrack(null);
+      }
     } catch (err) {
       setError(messageOf(err));
     }
   };
 
+  const canUpload = tracks !== null && !uploading;
+
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-40">
-      <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-600 p-8 text-gray-300 focus-within:border-purple-500 hover:border-purple-500">
+      <label
+        className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-600 p-8 text-gray-300 ${
+          canUpload
+            ? 'cursor-pointer focus-within:border-purple-500 hover:border-purple-500'
+            : 'cursor-not-allowed opacity-60'
+        }`}
+      >
         <Upload size={32} className="mb-2" aria-hidden />
         <span>Upload audio</span>
         <input
@@ -92,6 +122,7 @@ export default function Library() {
           aria-label="Upload audio"
           accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac"
           multiple
+          disabled={!canUpload}
           className="sr-only"
           onChange={(e) => {
             const files = Array.from(e.target.files ?? []);
@@ -103,17 +134,30 @@ export default function Library() {
           MP3, WAV, OGG, M4A or FLAC
         </span>
       </label>
-
-      <p role="status" className="min-h-6 text-sm text-gray-300">
-        {busy}
-      </p>
+      <div role="status" className="min-h-6 text-sm text-gray-300">
+        {uploading && <p>{uploading}</p>}
+        {loadingTrack && <p>Loading {loadingTrack.title}…</p>}
+      </div>
       {error && (
         <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300">
           {error}
         </p>
       )}
-
-      {tracks === null && !error && <p className="text-gray-400">Loading your library…</p>}
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300">
+          <p>Your library could not be loaded. {loadError}</p>
+          <button
+            onClick={() => {
+              setLoadError('');
+              setAttempt((n) => n + 1);
+            }}
+            className="mt-2 rounded bg-gray-800 px-3 py-1 text-gray-100 hover:bg-gray-700"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+      {tracks === null && !loadError && <p className="text-gray-400">Loading your library…</p>}
       {tracks?.length === 0 && <p className="py-8 text-center text-gray-400">No tracks yet. Upload one to start.</p>}
       <ul className="space-y-2">
         {tracks?.map((track) => (

@@ -29,15 +29,32 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   useEffect(() => {
     let active = true;
-    const signedOut = () => setUser(null);
+    let latest = 0;
+    const signedOut = () => {
+      latest += 1; // An answer still on its way must not sign the user back in.
+      setUser(null);
+    };
+    const check = () => {
+      const turn = ++latest;
+      const current = () => active && turn === latest;
+      (getToken() ? authService.getCurrentUser() : Promise.resolve(null))
+        .then((found) => current() && setUser(found))
+        .catch(() => current() && setUser(null))
+        .finally(() => active && setLoading(false));
+    };
+    // Another tab signed in or out. key is null when all saved data was cleared.
+    const otherTab = (e: StorageEvent) => {
+      if (e.key !== 'token' && e.key !== null) return;
+      signedOut();
+      check();
+    };
     window.addEventListener(LOGIN_EXPIRED, signedOut);
-    (getToken() ? authService.getCurrentUser() : Promise.resolve(null))
-      .then((current) => active && setUser(current))
-      .catch(() => active && setUser(null))
-      .finally(() => active && setLoading(false));
+    window.addEventListener('storage', otherTab);
+    check();
     return () => {
       active = false;
       window.removeEventListener(LOGIN_EXPIRED, signedOut);
+      window.removeEventListener('storage', otherTab);
     };
   }, []);
 

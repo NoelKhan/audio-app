@@ -1,3 +1,5 @@
+import { STATUS_CODES } from 'http';
+
 import type { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import multer from 'multer';
@@ -14,7 +16,8 @@ const describe = (err: any): { status: number; message: string } => {
   }
   const status = err?.statusCode ?? err?.status;
   if (status >= 400 && status < 500) {
-    return { status, message: err.message };
+    // expose is false when the message holds details such as a path on the server.
+    return { status, message: err.expose === false ? (STATUS_CODES[status] ?? 'Bad request') : err.message };
   }
   return { status: 500, message: 'Something went wrong on the server' };
 };

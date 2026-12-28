@@ -38,6 +38,17 @@ const findOwn = async (req: AuthRequest): Promise<IAudioFile> => {
   return track;
 };
 
+const parseDuration = (duration: unknown): number => {
+  if (duration === undefined || duration === '') {
+    return 0;
+  }
+  const seconds = typeof duration === 'string' ? Number(duration) : NaN;
+  if (!Number.isFinite(seconds) || seconds < 0) {
+    throw new HttpError(400, 'duration must be a number of seconds');
+  }
+  return seconds;
+};
+
 export const uploadAudioFile = handle(async (req, res) => {
   const file = req.file;
   if (!file) {
@@ -48,7 +59,7 @@ export const uploadAudioFile = handle(async (req, res) => {
       ...pick(req.body, ['artist', 'album', 'genre', 'key']),
       userId: req.user!._id,
       title: req.body.title || path.parse(file.originalname).name,
-      duration: Math.max(0, Number(req.body.duration) || 0),
+      duration: parseDuration(req.body.duration),
       bpm: req.body.bpm || undefined,
       tags: parseTags(req.body.tags),
       fileName: file.filename,
@@ -73,11 +84,14 @@ export const getAudioFile = handle(async (req, res) => {
 
 export const streamAudioFile = handle(async (req, res, next) => {
   const track = await findOwn(req);
-  res.type(track.mimeType);
   // express answers Range requests itself.
   res.sendFile(
     path.basename(track.fileName),
-    { root: uploadDir(), cacheControl: false, headers: { 'Cache-Control': 'private, no-store' } },
+    {
+      root: uploadDir(),
+      cacheControl: false,
+      headers: { 'Content-Type': track.mimeType, 'Cache-Control': 'private, no-store' },
+    },
     (err) => err && next(err)
   );
 });
