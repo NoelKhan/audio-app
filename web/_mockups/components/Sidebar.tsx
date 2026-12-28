@@ -1,39 +1,37 @@
-'use client'
+'use client';
 
-import { Music, Disc3, Mic, User, LogOut, LogIn } from 'lucide-react'
-import { useAuth } from '../contexts/AuthContext'
-import { useState } from 'react'
-import LoginModal from './LoginModal'
-import RegisterModal from './RegisterModal'
+import { Music, Disc3, Mic, User, LogOut, LogIn } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { useState } from 'react';
+import LoginModal from './LoginModal';
+import RegisterModal from './RegisterModal';
 
-type ViewMode = 'player' | 'dj' | 'creator'
+type ViewMode = 'player' | 'dj' | 'creator';
 
 type SidebarProps = {
-  currentView: ViewMode
-  onViewChange: (view: ViewMode) => void
-}
+  currentView: ViewMode;
+  onViewChange: (view: ViewMode) => void;
+};
 
 export default function Sidebar({ currentView, onViewChange }: SidebarProps) {
-  const { user, isAuthenticated, login, register, logout } = useAuth()
-  const [showLoginModal, setShowLoginModal] = useState(false)
-  const [showRegisterModal, setShowRegisterModal] = useState(false)
+  const { user, isAuthenticated, login, register, logout } = useAuth();
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
 
   const menuItems = [
     { id: 'player' as ViewMode, icon: Music, label: 'Player' },
     { id: 'dj' as ViewMode, icon: Disc3, label: 'DJ Mix' },
     { id: 'creator' as ViewMode, icon: Mic, label: 'Creator' },
-  ]
+  ];
 
   return (
     <>
       <aside className="w-64 bg-black/60 backdrop-blur-sm border-r border-gray-800 flex flex-col">
         <div className="p-4 border-b border-gray-800">
           <h2 className="text-lg font-semibold text-purple-400">My Personal DJ</h2>
-          {isAuthenticated && user && (
-            <p className="text-xs text-gray-500 mt-1">@{user.username}</p>
-          )}
+          {isAuthenticated && user && <p className="text-xs text-gray-500 mt-1">@{user.username}</p>}
         </div>
-        
+
         <nav className="flex-1 p-4 space-y-2">
           {menuItems.map((item) => (
             <button
@@ -50,7 +48,7 @@ export default function Sidebar({ currentView, onViewChange }: SidebarProps) {
             </button>
           ))}
         </nav>
-        
+
         <div className="p-4 border-t border-gray-800">
           {isAuthenticated ? (
             <div className="space-y-2">
@@ -86,8 +84,8 @@ export default function Sidebar({ currentView, onViewChange }: SidebarProps) {
         onClose={() => setShowLoginModal(false)}
         onLogin={login}
         onSwitchToRegister={() => {
-          setShowLoginModal(false)
-          setShowRegisterModal(true)
+          setShowLoginModal(false);
+          setShowRegisterModal(true);
         }}
       />
 
@@ -96,10 +94,10 @@ export default function Sidebar({ currentView, onViewChange }: SidebarProps) {
         onClose={() => setShowRegisterModal(false)}
         onRegister={register}
         onSwitchToLogin={() => {
-          setShowRegisterModal(false)
-          setShowLoginModal(true)
+          setShowRegisterModal(false);
+          setShowLoginModal(true);
         }}
       />
     </>
-  )
+  );
 }

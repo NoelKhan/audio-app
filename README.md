@@ -1,114 +1,51 @@
 # My Personal DJ
 
-Your personal audio playground - A cross-platform application that combines media player functionality with professional DJ controls and music creation tools.
+Upload your own audio files, keep them in a private library and play them in the browser.
 
-## Features
+## What works
 
-### 🎵 Media Player
+- Create an account and sign in
+- Upload MP3, WAV, OGG, M4A and FLAC files, up to 100 MB each
+- See your library, play tracks, skip, seek, and delete them
+- Each user sees only their own files
 
-- Play, pause, skip tracks
-- Playlist management
-- Import and organize audio files
-- Audio library with search and filtering
-- Support for multiple audio formats (MP3, WAV, OGG, FLAC)
+Whether a format plays depends on the browser. Only WAV has been tried end to end so far.
 
-### 🎧 DJ Controls
+## Run it
 
-- Real-time pitch shifting
-- Tempo/BPM adjustment
-- Audio effects (reverb, delay, distortion, filter)
-- EQ controls (3-band equalizer)
-- Crossfader between tracks
-- Loop sections
-- Cue points
-- Waveform visualization
-- Non-destructive editing (work on copies)
-
-### 🎹 Music Creation
-
-- Virtual piano/keyboard
-- Drum pads (8x8 grid)
-- Sample sequencer
-- Built-in synthesizer
-- MIDI support
-- Record and export creations
-- Multi-track recording
-
-## Project Structure
-
-```
-audio-app/
-├── web/           # Next.js web application
-├── mobile/        # React Native (Expo) mobile app
-└── README.md      # This file
-```
-
-## Tech Stack
-
-### Web (Next.js)
-
-- **Framework**: Next.js 14 with TypeScript
-- **Audio Processing**: Tone.js, Howler.js
-- **UI**: React, Tailwind CSS, shadcn/ui
-- **Visualization**: WaveSurfer.js, React-H5-Audio-Player
-- **State Management**: Zustand
-- **File Handling**: Web Audio API
-
-### Mobile (React Native)
-
-- **Framework**: Expo (React Native)
-- **Audio**: expo-av, react-native-track-player
-- **UI**: React Native Paper
-- **Navigation**: React Navigation
-- **Storage**: AsyncStorage, expo-file-system
-
-## Getting Started
-
-### Web Application
+Needs Node 22 and MongoDB running on this machine.
 
 ```bash
-cd web
-npm install
-npm run dev
+make setup      # installs packages and creates backend/.env with its own secret
+make backend    # the server, http://localhost:5001
+make web        # in a second terminal: http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+## Checks
 
-### Mobile Application
+`make test` runs `ci/run.sh`: types, tests and builds for the server and the web app, and lint for the web app. The server
+tests use a real, throwaway MongoDB, which the first run downloads.
 
-```bash
-cd mobile
-npm install
-npx expo start
-```
+## What is here
 
-Scan QR code with Expo Go app
+| Folder                              | State                                           |
+| ----------------------------------- | ----------------------------------------------- |
+| [`backend/`](./backend/README.md)   | Express and MongoDB server, tested              |
+| [`web/`](./web/README.md)           | Next.js web app, tested                         |
+| [`mobile/`](./mobile/README.md)     | Early prototype, not connected to the server    |
+| [`_archive/`](./_archive/README.md) | Old documents about the mock-up this used to be |
 
-## Development Roadmap
+## Known gaps
 
-- [x] Project setup
-- [ ] Basic audio playback
-- [ ] Playlist management
-- [ ] DJ controls implementation
-- [ ] Waveform visualization
-- [ ] Music creation tools
-- [ ] File export functionality
-- [ ] Cloud sync (future)
-- [ ] Collaborative features (future)
+- No mixer, effects, recording, synthesiser, playlist or settings screens. The old ones were mock-ups; they are kept, unbuilt,
+  in `web/_mockups/`.
+- Track details cannot be edited in the web app, though the server allows it.
+- A track is downloaded whole before it plays, so long files start slowly.
+- The server trusts the file type the browser reports; it does not inspect the file.
+- No limit on sign-in attempts or on total storage per user, no password reset, and signing out does not cancel a login on the
+  server (it lasts 7 days). Add these before putting it on the internet.
+- `backend/audio_analytics.py` and `requirements.txt` are a separate, unused Python experiment.
 
 ## License
 
 MIT
-
-## Author
-
-Noel Khan
-
-# Audio App
-
-A workspace for audio-related applications and experiments.
-
-## Next Steps
-
-- Define project goals
-- Add initial code or documentation

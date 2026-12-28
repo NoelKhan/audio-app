@@ -1,5 +1,9 @@
 # Audio Studio Mobile
 
+> **Early prototype, not part of the working app.** It does not connect to the server. The Player screen opens files on the
+> phone; the DJ and Creator screens are controls with no sound behind them, so the lists below are plans. It is on Expo 49
+> and has not been run on a phone.
+
 Cross-platform mobile audio application for iOS and Android built with React Native and Expo.
 
 ## Features
@@ -60,7 +64,6 @@ npx expo start
 
 1. Install **Expo Go** from App Store (iOS) or Play Store (Android)
 2. Scan the QR code displayed in terminal with:
-
    - iOS: Camera app
    - Android: Expo Go app
 
@@ -128,7 +131,7 @@ eas build --platform android --profile production
 - Real-time progress updates
 - Volume slider
 
-### DJ Screen  
+### DJ Screen
 
 - Dual deck loading
 - Crossfader slider
@@ -155,10 +158,12 @@ npx expo start -c
 ```
 
 **iOS build fails:**
+
 - Ensure Xcode is installed
 - Run `pod install` in ios folder
 
 **Android build fails:**
+
 - Check Android SDK is installed
 - Set ANDROID_HOME environment variable
 

@@ -27,11 +27,51 @@ export default function PlaylistsPage() {
   const [isPlaying, setIsPlaying] = useState(false);
 
   const playlists: Playlist[] = [
-    { id: '1', name: 'Weekend Vibes', trackCount: 24, duration: '1h 45m', cover: '🌴', description: 'Perfect tracks for a chill weekend', createdAt: 'Dec 15, 2023' },
-    { id: '2', name: 'Workout Power', trackCount: 32, duration: '2h 10m', cover: '💪', description: 'High energy beats to keep you moving', createdAt: 'Nov 28, 2023' },
-    { id: '3', name: 'Late Night Sessions', trackCount: 18, duration: '1h 20m', cover: '🌙', description: 'Deep house and ambient for late nights', createdAt: 'Oct 10, 2023' },
-    { id: '4', name: 'Festival Bangers', trackCount: 45, duration: '3h 30m', cover: '🎆', description: 'The best tracks from this year\'s festivals', createdAt: 'Sep 5, 2023' },
-    { id: '5', name: 'Chill Lo-Fi', trackCount: 28, duration: '2h 5m', cover: '☕', description: 'Study and focus music', createdAt: 'Aug 20, 2023' },
+    {
+      id: '1',
+      name: 'Weekend Vibes',
+      trackCount: 24,
+      duration: '1h 45m',
+      cover: '🌴',
+      description: 'Perfect tracks for a chill weekend',
+      createdAt: 'Dec 15, 2023',
+    },
+    {
+      id: '2',
+      name: 'Workout Power',
+      trackCount: 32,
+      duration: '2h 10m',
+      cover: '💪',
+      description: 'High energy beats to keep you moving',
+      createdAt: 'Nov 28, 2023',
+    },
+    {
+      id: '3',
+      name: 'Late Night Sessions',
+      trackCount: 18,
+      duration: '1h 20m',
+      cover: '🌙',
+      description: 'Deep house and ambient for late nights',
+      createdAt: 'Oct 10, 2023',
+    },
+    {
+      id: '4',
+      name: 'Festival Bangers',
+      trackCount: 45,
+      duration: '3h 30m',
+      cover: '🎆',
+      description: "The best tracks from this year's festivals",
+      createdAt: 'Sep 5, 2023',
+    },
+    {
+      id: '5',
+      name: 'Chill Lo-Fi',
+      trackCount: 28,
+      duration: '2h 5m',
+      cover: '☕',
+      description: 'Study and focus music',
+      createdAt: 'Aug 20, 2023',
+    },
   ];
 
   const tracks: Track[] = [
@@ -45,7 +85,7 @@ export default function PlaylistsPage() {
     { id: '8', title: 'Summer Breeze', artist: 'Chill Masters', duration: '4:30', bpm: 88 },
   ];
 
-  const currentPlaylist = playlists.find(p => p.id === selectedPlaylist);
+  const currentPlaylist = playlists.find((p) => p.id === selectedPlaylist);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white">
@@ -60,10 +100,18 @@ export default function PlaylistsPage() {
               </span>
             </Link>
             <nav className="flex items-center gap-4">
-              <Link href="/" className="text-gray-400 hover:text-white">Player</Link>
-              <Link href="/library" className="text-gray-400 hover:text-white">Library</Link>
-              <Link href="/playlists" className="text-purple-400">Playlists</Link>
-              <Link href="/effects" className="text-gray-400 hover:text-white">Effects</Link>
+              <Link href="/" className="text-gray-400 hover:text-white">
+                Player
+              </Link>
+              <Link href="/library" className="text-gray-400 hover:text-white">
+                Library
+              </Link>
+              <Link href="/playlists" className="text-purple-400">
+                Playlists
+              </Link>
+              <Link href="/effects" className="text-gray-400 hover:text-white">
+                Effects
+              </Link>
             </nav>
           </div>
         </div>
@@ -79,9 +127,9 @@ export default function PlaylistsPage() {
                 <Plus className="h-5 w-5" />
               </button>
             </div>
-            
+
             <div className="space-y-2">
-              {playlists.map(playlist => (
+              {playlists.map((playlist) => (
                 <button
                   key={playlist.id}
                   onClick={() => setSelectedPlaylist(playlist.id)}
@@ -97,7 +145,9 @@ export default function PlaylistsPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-medium truncate">{playlist.name}</p>
-                      <p className="text-gray-400 text-sm">{playlist.trackCount} tracks • {playlist.duration}</p>
+                      <p className="text-gray-400 text-sm">
+                        {playlist.trackCount} tracks • {playlist.duration}
+                      </p>
                     </div>
                   </div>
                 </button>
@@ -120,14 +170,15 @@ export default function PlaylistsPage() {
                   <h1 className="text-4xl font-bold mb-2">{currentPlaylist.name}</h1>
                   <p className="text-gray-400 mb-4">{currentPlaylist.description}</p>
                   <p className="text-gray-500 text-sm">
-                    {currentPlaylist.trackCount} tracks • {currentPlaylist.duration} • Created {currentPlaylist.createdAt}
+                    {currentPlaylist.trackCount} tracks • {currentPlaylist.duration} • Created{' '}
+                    {currentPlaylist.createdAt}
                   </p>
                 </div>
               </div>
 
               {/* Actions */}
               <div className="flex items-center gap-4 mt-6">
-                <button 
+                <button
                   onClick={() => setIsPlaying(!isPlaying)}
                   className="w-14 h-14 bg-purple-600 hover:bg-purple-500 rounded-full flex items-center justify-center shadow-lg transition-all"
                 >
@@ -159,13 +210,15 @@ export default function PlaylistsPage() {
                     <th className="pb-3 text-left w-12">#</th>
                     <th className="pb-3 text-left">Title</th>
                     <th className="pb-3 text-center">BPM</th>
-                    <th className="pb-3 text-right"><Clock className="h-4 w-4 inline" /></th>
+                    <th className="pb-3 text-right">
+                      <Clock className="h-4 w-4 inline" />
+                    </th>
                     <th className="pb-3 w-12"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {tracks.map((track, index) => (
-                    <tr 
+                    <tr
                       key={track.id}
                       className="border-b border-gray-800/50 hover:bg-gray-800/30 transition-all group cursor-pointer"
                     >

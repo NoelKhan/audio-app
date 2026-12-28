@@ -2,7 +2,21 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Music, Search, Upload, Folder, MoreVertical, Play, Plus, Clock, Heart, Grid, List, Filter, ChevronDown } from 'lucide-react';
+import {
+  Music,
+  Search,
+  Upload,
+  Folder,
+  MoreVertical,
+  Play,
+  Plus,
+  Clock,
+  Heart,
+  Grid,
+  List,
+  Filter,
+  ChevronDown,
+} from 'lucide-react';
 
 interface Track {
   id: string;
@@ -20,16 +34,96 @@ export default function LibraryPage() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('recent');
-  
+
   const tracks: Track[] = [
-    { id: '1', title: 'Midnight Drive', artist: 'Synthwave Dreams', album: 'Neon Nights', duration: '4:32', bpm: 120, genre: 'Synthwave', addedDate: '2 days ago', favorite: true },
-    { id: '2', title: 'Bass Drop', artist: 'DJ Thunder', album: 'Club Bangers Vol. 1', duration: '3:45', bpm: 128, genre: 'EDM', addedDate: '1 week ago', favorite: false },
-    { id: '3', title: 'Chill Vibes', artist: 'Lo-Fi Master', album: 'Study Beats', duration: '5:21', bpm: 85, genre: 'Lo-Fi', addedDate: '2 weeks ago', favorite: true },
-    { id: '4', title: 'Summer Festival', artist: 'Electric Soul', album: 'Festival Anthems', duration: '6:10', bpm: 140, genre: 'Trance', addedDate: '3 weeks ago', favorite: false },
-    { id: '5', title: 'Deep House Journey', artist: 'Night Owl', album: 'Afterhours', duration: '7:25', bpm: 122, genre: 'Deep House', addedDate: '1 month ago', favorite: true },
-    { id: '6', title: 'Retrowave Runner', artist: 'Synthwave Dreams', album: 'Neon Nights', duration: '4:15', bpm: 118, genre: 'Synthwave', addedDate: '1 month ago', favorite: false },
-    { id: '7', title: 'Techno Pulse', artist: 'Dark Factory', album: 'Underground Sessions', duration: '8:02', bpm: 135, genre: 'Techno', addedDate: '2 months ago', favorite: false },
-    { id: '8', title: 'Ambient Dreams', artist: 'Clouds', album: 'Skyline', duration: '9:45', bpm: 70, genre: 'Ambient', addedDate: '2 months ago', favorite: true },
+    {
+      id: '1',
+      title: 'Midnight Drive',
+      artist: 'Synthwave Dreams',
+      album: 'Neon Nights',
+      duration: '4:32',
+      bpm: 120,
+      genre: 'Synthwave',
+      addedDate: '2 days ago',
+      favorite: true,
+    },
+    {
+      id: '2',
+      title: 'Bass Drop',
+      artist: 'DJ Thunder',
+      album: 'Club Bangers Vol. 1',
+      duration: '3:45',
+      bpm: 128,
+      genre: 'EDM',
+      addedDate: '1 week ago',
+      favorite: false,
+    },
+    {
+      id: '3',
+      title: 'Chill Vibes',
+      artist: 'Lo-Fi Master',
+      album: 'Study Beats',
+      duration: '5:21',
+      bpm: 85,
+      genre: 'Lo-Fi',
+      addedDate: '2 weeks ago',
+      favorite: true,
+    },
+    {
+      id: '4',
+      title: 'Summer Festival',
+      artist: 'Electric Soul',
+      album: 'Festival Anthems',
+      duration: '6:10',
+      bpm: 140,
+      genre: 'Trance',
+      addedDate: '3 weeks ago',
+      favorite: false,
+    },
+    {
+      id: '5',
+      title: 'Deep House Journey',
+      artist: 'Night Owl',
+      album: 'Afterhours',
+      duration: '7:25',
+      bpm: 122,
+      genre: 'Deep House',
+      addedDate: '1 month ago',
+      favorite: true,
+    },
+    {
+      id: '6',
+      title: 'Retrowave Runner',
+      artist: 'Synthwave Dreams',
+      album: 'Neon Nights',
+      duration: '4:15',
+      bpm: 118,
+      genre: 'Synthwave',
+      addedDate: '1 month ago',
+      favorite: false,
+    },
+    {
+      id: '7',
+      title: 'Techno Pulse',
+      artist: 'Dark Factory',
+      album: 'Underground Sessions',
+      duration: '8:02',
+      bpm: 135,
+      genre: 'Techno',
+      addedDate: '2 months ago',
+      favorite: false,
+    },
+    {
+      id: '8',
+      title: 'Ambient Dreams',
+      artist: 'Clouds',
+      album: 'Skyline',
+      duration: '9:45',
+      bpm: 70,
+      genre: 'Ambient',
+      addedDate: '2 months ago',
+      favorite: true,
+    },
   ];
 
   const genres = ['All', 'EDM', 'Synthwave', 'Lo-Fi', 'Trance', 'Deep House', 'Techno', 'Ambient'];
@@ -47,10 +141,18 @@ export default function LibraryPage() {
               </span>
             </Link>
             <nav className="flex items-center gap-4">
-              <Link href="/" className="text-gray-400 hover:text-white">Player</Link>
-              <Link href="/library" className="text-purple-400">Library</Link>
-              <Link href="/playlists" className="text-gray-400 hover:text-white">Playlists</Link>
-              <Link href="/effects" className="text-gray-400 hover:text-white">Effects</Link>
+              <Link href="/" className="text-gray-400 hover:text-white">
+                Player
+              </Link>
+              <Link href="/library" className="text-purple-400">
+                Library
+              </Link>
+              <Link href="/playlists" className="text-gray-400 hover:text-white">
+                Playlists
+              </Link>
+              <Link href="/effects" className="text-gray-400 hover:text-white">
+                Effects
+              </Link>
             </nav>
           </div>
         </div>
@@ -121,7 +223,7 @@ export default function LibraryPage() {
 
           {/* Genre Tags */}
           <div className="flex gap-2 mt-4 overflow-x-auto pb-2">
-            {genres.map(genre => (
+            {genres.map((genre) => (
               <button
                 key={genre}
                 className="px-3 py-1 bg-gray-800 hover:bg-gray-700 rounded-full text-sm whitespace-nowrap transition-all"
@@ -143,13 +245,15 @@ export default function LibraryPage() {
                   <th className="px-4 py-3 text-left hidden md:table-cell">Album</th>
                   <th className="px-4 py-3 text-left hidden lg:table-cell">Genre</th>
                   <th className="px-4 py-3 text-center hidden lg:table-cell">BPM</th>
-                  <th className="px-4 py-3 text-right"><Clock className="h-4 w-4 inline" /></th>
+                  <th className="px-4 py-3 text-right">
+                    <Clock className="h-4 w-4 inline" />
+                  </th>
                   <th className="px-4 py-3 w-12"></th>
                 </tr>
               </thead>
               <tbody>
                 {tracks.map((track, index) => (
-                  <tr 
+                  <tr
                     key={track.id}
                     className="border-b border-gray-800/50 hover:bg-gray-800/50 transition-all group cursor-pointer"
                   >
@@ -189,7 +293,7 @@ export default function LibraryPage() {
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {tracks.map(track => (
+            {tracks.map((track) => (
               <div
                 key={track.id}
                 className="bg-gray-900/50 rounded-xl p-4 border border-gray-800 hover:border-purple-500/50 transition-all cursor-pointer group"

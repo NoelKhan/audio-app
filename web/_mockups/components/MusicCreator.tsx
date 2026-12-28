@@ -1,33 +1,45 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { Play, Square, Download, Save } from 'lucide-react'
+import { useState } from 'react';
+import { Play, Square, Download, Save } from 'lucide-react';
 
-const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const DRUM_PADS = [
-  'Kick', 'Snare', 'Hi-Hat', 'Clap',
-  'Tom 1', 'Tom 2', 'Crash', 'Ride',
-  'Perc 1', 'Perc 2', 'Perc 3', 'Perc 4',
-  'FX 1', 'FX 2', 'FX 3', 'FX 4'
-]
+  'Kick',
+  'Snare',
+  'Hi-Hat',
+  'Clap',
+  'Tom 1',
+  'Tom 2',
+  'Crash',
+  'Ride',
+  'Perc 1',
+  'Perc 2',
+  'Perc 3',
+  'Perc 4',
+  'FX 1',
+  'FX 2',
+  'FX 3',
+  'FX 4',
+];
 
 export default function MusicCreator() {
-  const [isRecording, setIsRecording] = useState(false)
-  const [selectedOctave, setSelectedOctave] = useState(4)
-  const [activeNotes, setActiveNotes] = useState<Set<string>>(new Set())
+  const [isRecording, setIsRecording] = useState(false);
+  const [selectedOctave, setSelectedOctave] = useState(4);
+  const [activeNotes, setActiveNotes] = useState<Set<string>>(new Set());
 
   const handleNotePress = (note: string) => {
-    const newActiveNotes = new Set(activeNotes)
-    newActiveNotes.add(note)
-    setActiveNotes(newActiveNotes)
-    
+    const newActiveNotes = new Set(activeNotes);
+    newActiveNotes.add(note);
+    setActiveNotes(newActiveNotes);
+
     // Remove after animation
     setTimeout(() => {
-      const updated = new Set(activeNotes)
-      updated.delete(note)
-      setActiveNotes(updated)
-    }, 200)
-  }
+      const updated = new Set(activeNotes);
+      updated.delete(note);
+      setActiveNotes(updated);
+    }, 200);
+  };
 
   return (
     <div className="space-y-6">
@@ -38,9 +50,7 @@ export default function MusicCreator() {
             <button
               onClick={() => setIsRecording(!isRecording)}
               className={`flex items-center gap-2 px-6 py-3 rounded-lg font-bold transition-all ${
-                isRecording
-                  ? 'bg-red-600 hover:bg-red-700 animate-pulse'
-                  : 'bg-gray-700 hover:bg-gray-600'
+                isRecording ? 'bg-red-600 hover:bg-red-700 animate-pulse' : 'bg-gray-700 hover:bg-gray-600'
               }`}
             >
               {isRecording ? (
@@ -55,11 +65,9 @@ export default function MusicCreator() {
                 </>
               )}
             </button>
-            <span className="text-sm text-gray-400">
-              {isRecording ? '● REC' : 'Ready to record'}
-            </span>
+            <span className="text-sm text-gray-400">{isRecording ? '● REC' : 'Ready to record'}</span>
           </div>
-          
+
           <div className="flex gap-2">
             <button className="flex items-center gap-2 px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
               <Save size={18} />
@@ -99,10 +107,10 @@ export default function MusicCreator() {
         <div className="relative h-48 bg-gray-900 rounded-lg overflow-hidden">
           <div className="flex h-full">
             {NOTES.map((note, index) => {
-              const isBlackKey = note.includes('#')
-              const noteId = `${note}${selectedOctave}`
-              const isActive = activeNotes.has(noteId)
-              
+              const isBlackKey = note.includes('#');
+              const noteId = `${note}${selectedOctave}`;
+              const isActive = activeNotes.has(noteId);
+
               return (
                 <button
                   key={noteId}
@@ -112,26 +120,22 @@ export default function MusicCreator() {
                       ? `absolute w-12 h-28 z-10 ${isActive ? 'bg-purple-600' : 'bg-black hover:bg-gray-800'} border-2 border-gray-900`
                       : `flex-1 h-full ${isActive ? 'bg-purple-400' : 'bg-white hover:bg-gray-200'} border-r border-gray-300`
                   }`}
-                  style={
-                    isBlackKey
-                      ? { left: `${(index - 0.5) * (100 / 12)}%` }
-                      : {}
-                  }
+                  style={isBlackKey ? { left: `${(index - 0.5) * (100 / 12)}%` } : {}}
                 >
-                  <span className={`absolute bottom-2 left-1/2 -translate-x-1/2 text-xs font-bold ${
-                    isBlackKey ? 'text-white' : 'text-black'
-                  }`}>
+                  <span
+                    className={`absolute bottom-2 left-1/2 -translate-x-1/2 text-xs font-bold ${
+                      isBlackKey ? 'text-white' : 'text-black'
+                    }`}
+                  >
                     {note}
                   </span>
                 </button>
-              )
+              );
             })}
           </div>
         </div>
 
-        <p className="text-xs text-gray-500 mt-2 text-center">
-          Click keys or use your computer keyboard to play notes
-        </p>
+        <p className="text-xs text-gray-500 mt-2 text-center">Click keys or use your computer keyboard to play notes</p>
       </div>
 
       {/* Drum Pads */}
@@ -180,9 +184,7 @@ export default function MusicCreator() {
                     <button
                       key={step}
                       className={`w-10 h-10 rounded ${
-                        step % 4 === 0
-                          ? 'bg-gray-700 hover:bg-purple-600'
-                          : 'bg-gray-800 hover:bg-purple-600'
+                        step % 4 === 0 ? 'bg-gray-700 hover:bg-purple-600' : 'bg-gray-800 hover:bg-purple-600'
                       } transition-colors`}
                     />
                   ))}
@@ -267,10 +269,10 @@ export default function MusicCreator() {
       {/* Info */}
       <div className="bg-purple-900/20 rounded-xl p-4 border border-purple-500/30">
         <p className="text-sm text-purple-300">
-          🎹 <strong>Create Music:</strong> Use the virtual piano, drum pads, and step sequencer to create your own tracks. 
-          Record your performance and export as audio files.
+          🎹 <strong>Create Music:</strong> Use the virtual piano, drum pads, and step sequencer to create your own
+          tracks. Record your performance and export as audio files.
         </p>
       </div>
     </div>
-  )
+  );
 }

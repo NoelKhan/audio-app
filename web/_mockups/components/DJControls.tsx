@@ -1,19 +1,19 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { Upload, Play, Pause } from 'lucide-react'
+import { useState } from 'react';
+import { Upload, Play, Pause } from 'lucide-react';
 
 export default function DJControls() {
-  const [isPlaying, setIsPlaying] = useState(false)
-  const [pitch, setPitch] = useState(0)
-  const [tempo, setTempo] = useState(100)
-  const [reverb, setReverb] = useState(0)
-  const [delay, setDelay] = useState(0)
-  const [distortion, setDistortion] = useState(0)
-  const [lowEQ, setLowEQ] = useState(0)
-  const [midEQ, setMidEQ] = useState(0)
-  const [highEQ, setHighEQ] = useState(0)
-  const [crossfade, setCrossfade] = useState(50)
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [pitch, setPitch] = useState(0);
+  const [tempo, setTempo] = useState(100);
+  const [reverb, setReverb] = useState(0);
+  const [delay, setDelay] = useState(0);
+  const [distortion, setDistortion] = useState(0);
+  const [lowEQ, setLowEQ] = useState(0);
+  const [midEQ, setMidEQ] = useState(0);
+  const [highEQ, setHighEQ] = useState(0);
+  const [crossfade, setCrossfade] = useState(50);
 
   return (
     <div className="space-y-6">
@@ -63,9 +63,12 @@ export default function DJControls() {
         {/* Pitch & Tempo */}
         <div className="bg-gray-800/30 rounded-xl p-6 border border-gray-700 space-y-4">
           <h3 className="text-lg font-bold mb-4">Pitch & Tempo</h3>
-          
+
           <div>
-            <label className="block text-sm text-gray-400 mb-2">Pitch Shift: {pitch > 0 ? '+' : ''}{pitch} semitones</label>
+            <label className="block text-sm text-gray-400 mb-2">
+              Pitch Shift: {pitch > 0 ? '+' : ''}
+              {pitch} semitones
+            </label>
             <input
               type="range"
               min="-12"
@@ -90,8 +93,8 @@ export default function DJControls() {
 
           <button
             onClick={() => {
-              setPitch(0)
-              setTempo(100)
+              setPitch(0);
+              setTempo(100);
             }}
             className="w-full px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors text-sm"
           >
@@ -102,7 +105,7 @@ export default function DJControls() {
         {/* Effects */}
         <div className="bg-gray-800/30 rounded-xl p-6 border border-gray-700 space-y-4">
           <h3 className="text-lg font-bold mb-4">Effects</h3>
-          
+
           <div>
             <label className="block text-sm text-gray-400 mb-2">Reverb: {reverb}%</label>
             <input
@@ -156,7 +159,10 @@ export default function DJControls() {
               className="h-32 appearance-none bg-gray-700 rounded-lg cursor-pointer"
               style={{ writingMode: 'vertical-lr' as any, WebkitAppearance: 'slider-vertical' as any }}
             />
-            <span className="text-xs text-gray-500 mt-2">{lowEQ > 0 ? '+' : ''}{lowEQ} dB</span>
+            <span className="text-xs text-gray-500 mt-2">
+              {lowEQ > 0 ? '+' : ''}
+              {lowEQ} dB
+            </span>
           </div>
 
           <div className="flex flex-col items-center">
@@ -170,7 +176,10 @@ export default function DJControls() {
               className="h-32 appearance-none bg-gray-700 rounded-lg cursor-pointer"
               style={{ writingMode: 'vertical-lr' as any, WebkitAppearance: 'slider-vertical' as any }}
             />
-            <span className="text-xs text-gray-500 mt-2">{midEQ > 0 ? '+' : ''}{midEQ} dB</span>
+            <span className="text-xs text-gray-500 mt-2">
+              {midEQ > 0 ? '+' : ''}
+              {midEQ} dB
+            </span>
           </div>
 
           <div className="flex flex-col items-center">
@@ -184,15 +193,18 @@ export default function DJControls() {
               className="h-32 appearance-none bg-gray-700 rounded-lg cursor-pointer"
               style={{ writingMode: 'vertical-lr' as any, WebkitAppearance: 'slider-vertical' as any }}
             />
-            <span className="text-xs text-gray-500 mt-2">{highEQ > 0 ? '+' : ''}{highEQ} dB</span>
+            <span className="text-xs text-gray-500 mt-2">
+              {highEQ > 0 ? '+' : ''}
+              {highEQ} dB
+            </span>
           </div>
         </div>
 
         <button
           onClick={() => {
-            setLowEQ(0)
-            setMidEQ(0)
-            setHighEQ(0)
+            setLowEQ(0);
+            setMidEQ(0);
+            setHighEQ(0);
           }}
           className="w-full mt-6 px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors"
         >
@@ -219,10 +231,10 @@ export default function DJControls() {
       {/* Info */}
       <div className="bg-blue-900/20 rounded-xl p-4 border border-blue-500/30">
         <p className="text-sm text-blue-300">
-          💡 <strong>Tip:</strong> All modifications are non-destructive and work on copies of your original files. 
-          Use the crossfader to blend between Deck A and Deck B smoothly.
+          💡 <strong>Tip:</strong> All modifications are non-destructive and work on copies of your original files. Use
+          the crossfader to blend between Deck A and Deck B smoothly.
         </p>
       </div>
     </div>
-  )
+  );
 }

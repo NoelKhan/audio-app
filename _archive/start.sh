@@ -21,7 +21,7 @@ if ! pgrep -x "mongod" > /dev/null; then
     echo -e "${YELLOW}MongoDB is not running. Please start MongoDB first:${NC}"
     echo "  mongod --dbpath /path/to/data"
     echo ""
-    read -p "Press Enter once MongoDB is running..."
+    read -rp "Press Enter once MongoDB is running..."
 fi
 
 # Backend setup
@@ -77,7 +77,7 @@ echo -e "${YELLOW}Press Ctrl+C to stop all services${NC}"
 echo ""
 
 # Wait for Ctrl+C
-trap "echo 'Stopping services...'; kill $BACKEND_PID $WEB_PID 2>/dev/null; exit" INT
+trap 'echo "Stopping services..."; kill "$BACKEND_PID" "$WEB_PID" 2>/dev/null; exit' INT
 
 # Keep script running
 wait

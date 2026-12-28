@@ -10,17 +10,6 @@ permissions:
   contents: read
 
 jobs:
-  python:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-      # The project has no tests yet: add a step that runs them here once there are.
-      - name: Check Python syntax
-        run: python -m compileall -q .
-
   node:
     runs-on: ubuntu-latest
     strategy:
@@ -36,9 +25,12 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      # The backend has no linter; its build type-checks it.
       - if: matrix.dir == 'web'
         run: npm run lint
+      - if: matrix.dir != 'mobile'
+        run: npm run typecheck
+      - if: matrix.dir != 'mobile'
+        run: npm test
       - if: matrix.dir != 'mobile'
         run: npm run build
       - if: matrix.dir == 'mobile'

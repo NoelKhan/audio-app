@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { useState } from 'react';
 import { X, UserPlus } from 'lucide-react';
@@ -53,26 +53,24 @@ export default function RegisterModal({ isOpen, onClose, onRegister, onSwitchToL
           <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
             Join My Personal DJ
           </h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-white transition-colors"
-          >
+          <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors">
             <X size={24} />
           </button>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/50 rounded-lg text-red-400 text-sm">
+          <div role="alert" className="mb-4 p-3 bg-red-500/10 border border-red-500/50 rounded-lg text-red-400 text-sm">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
+            <label htmlFor="RegisterModal--username-" className="block text-sm font-medium text-gray-300 mb-2">
               Username
             </label>
             <input
+              id="RegisterModal--username-"
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -84,10 +82,11 @@ export default function RegisterModal({ isOpen, onClose, onRegister, onSwitchToL
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
+            <label htmlFor="RegisterModal--email-" className="block text-sm font-medium text-gray-300 mb-2">
               Email
             </label>
             <input
+              id="RegisterModal--email-"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -98,10 +97,11 @@ export default function RegisterModal({ isOpen, onClose, onRegister, onSwitchToL
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
+            <label htmlFor="RegisterModal--password-" className="block text-sm font-medium text-gray-300 mb-2">
               Password
             </label>
             <input
+              id="RegisterModal--password-"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -113,10 +113,11 @@ export default function RegisterModal({ isOpen, onClose, onRegister, onSwitchToL
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
+            <label htmlFor="RegisterModal--confirm-password-" className="block text-sm font-medium text-gray-300 mb-2">
               Confirm Password
             </label>
             <input
+              id="RegisterModal--confirm-password-"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}

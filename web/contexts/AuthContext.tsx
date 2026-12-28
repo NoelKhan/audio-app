@@ -1,16 +1,16 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { getToken, LOGIN_EXPIRED } from '../lib/apiClient';
 import { authService, User } from '../services/auth.service';
 
 interface AuthContextType {
   user: User | null;
+  /** True only while a saved login is being checked. */
   loading: boolean;
-  error: string | null;
   login: (email: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => void;
-  isAuthenticated: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -23,68 +23,33 @@ export const useAuth = () => {
   return context;
 };
 
-interface AuthProviderProps {
-  children: ReactNode;
-}
-
-export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    authService
-      .getCurrentUser()
-      .then((currentUser) => active && setUser(currentUser))
+    const signedOut = () => setUser(null);
+    window.addEventListener(LOGIN_EXPIRED, signedOut);
+    (getToken() ? authService.getCurrentUser() : Promise.resolve(null))
+      .then((current) => active && setUser(current))
       .catch(() => active && setUser(null))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
+      window.removeEventListener(LOGIN_EXPIRED, signedOut);
     };
   }, []);
-
-  const login = async (email: string, password: string) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const user = await authService.login({ email, password });
-      setUser(user);
-    } catch (err: any) {
-      setError(err.message || 'Login failed');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const register = async (username: string, email: string, password: string) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const user = await authService.register({ username, email, password });
-      setUser(user);
-    } catch (err: any) {
-      setError(err.message || 'Registration failed');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const logout = () => {
-    authService.logout();
-    setUser(null);
-  };
 
   const value: AuthContextType = {
     user,
     loading,
-    error,
-    login,
-    register,
-    logout,
-    isAuthenticated: !!user,
+    login: async (email, password) => setUser(await authService.login({ email, password })),
+    register: async (username, email, password) => setUser(await authService.register({ username, email, password })),
+    logout: () => {
+      authService.logout();
+      setUser(null);
+    },
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

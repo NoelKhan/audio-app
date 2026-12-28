@@ -2,7 +2,21 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Music, User, Moon, Sun, Volume2, HardDrive, Sliders, Keyboard, Download, Globe, Lock, Bell, Save } from 'lucide-react';
+import {
+  Music,
+  User,
+  Moon,
+  Sun,
+  Volume2,
+  HardDrive,
+  Sliders,
+  Keyboard,
+  Download,
+  Globe,
+  Lock,
+  Bell,
+  Save,
+} from 'lucide-react';
 
 export default function SettingsPage() {
   const [theme, setTheme] = useState('dark');
@@ -42,7 +56,7 @@ export default function SettingsPage() {
             <Sun className="h-5 w-5 text-purple-400" />
             Appearance
           </h2>
-          
+
           <div className="space-y-4">
             <div>
               <label className="text-gray-400 text-sm block mb-3">Theme</label>
@@ -51,7 +65,7 @@ export default function SettingsPage() {
                   { key: 'dark', label: 'Dark', icon: Moon },
                   { key: 'light', label: 'Light', icon: Sun },
                   { key: 'system', label: 'System', icon: Globe },
-                ].map(option => {
+                ].map((option) => {
                   const Icon = option.icon;
                   return (
                     <button
@@ -63,7 +77,9 @@ export default function SettingsPage() {
                           : 'border-gray-800 hover:border-gray-700'
                       }`}
                     >
-                      <Icon className={`h-6 w-6 mx-auto mb-2 ${theme === option.key ? 'text-purple-400' : 'text-gray-400'}`} />
+                      <Icon
+                        className={`h-6 w-6 mx-auto mb-2 ${theme === option.key ? 'text-purple-400' : 'text-gray-400'}`}
+                      />
                       <p className={theme === option.key ? 'text-purple-400' : 'text-gray-400'}>{option.label}</p>
                     </button>
                   );
@@ -77,10 +93,12 @@ export default function SettingsPage() {
                 <p className="text-gray-500 text-sm">Display audio waveforms in player</p>
               </div>
               <button
-                onClick={() => setSettings(prev => ({ ...prev, showWaveforms: !prev.showWaveforms }))}
+                onClick={() => setSettings((prev) => ({ ...prev, showWaveforms: !prev.showWaveforms }))}
                 className={`w-12 h-6 rounded-full transition-all ${settings.showWaveforms ? 'bg-purple-500' : 'bg-gray-700'}`}
               >
-                <span className={`block w-5 h-5 rounded-full bg-white transition-all ${settings.showWaveforms ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                <span
+                  className={`block w-5 h-5 rounded-full bg-white transition-all ${settings.showWaveforms ? 'translate-x-6' : 'translate-x-0.5'}`}
+                />
               </button>
             </div>
           </div>
@@ -92,12 +110,12 @@ export default function SettingsPage() {
             <Volume2 className="h-5 w-5 text-purple-400" />
             Audio Settings
           </h2>
-          
+
           <div className="space-y-4">
             <div>
               <label className="text-gray-400 text-sm block mb-3">Audio Quality</label>
               <div className="grid grid-cols-3 gap-3">
-                {['normal', 'high', 'lossless'].map(quality => (
+                {['normal', 'high', 'lossless'].map((quality) => (
                   <button
                     key={quality}
                     onClick={() => setAudioQuality(quality)}
@@ -119,10 +137,12 @@ export default function SettingsPage() {
                 <p className="text-gray-500 text-sm">Automatically play next track</p>
               </div>
               <button
-                onClick={() => setSettings(prev => ({ ...prev, autoPlay: !prev.autoPlay }))}
+                onClick={() => setSettings((prev) => ({ ...prev, autoPlay: !prev.autoPlay }))}
                 className={`w-12 h-6 rounded-full transition-all ${settings.autoPlay ? 'bg-purple-500' : 'bg-gray-700'}`}
               >
-                <span className={`block w-5 h-5 rounded-full bg-white transition-all ${settings.autoPlay ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                <span
+                  className={`block w-5 h-5 rounded-full bg-white transition-all ${settings.autoPlay ? 'translate-x-6' : 'translate-x-0.5'}`}
+                />
               </button>
             </div>
 
@@ -132,10 +152,12 @@ export default function SettingsPage() {
                 <p className="text-gray-500 text-sm">Smooth transitions between tracks</p>
               </div>
               <button
-                onClick={() => setSettings(prev => ({ ...prev, crossfadeEnabled: !prev.crossfadeEnabled }))}
+                onClick={() => setSettings((prev) => ({ ...prev, crossfadeEnabled: !prev.crossfadeEnabled }))}
                 className={`w-12 h-6 rounded-full transition-all ${settings.crossfadeEnabled ? 'bg-purple-500' : 'bg-gray-700'}`}
               >
-                <span className={`block w-5 h-5 rounded-full bg-white transition-all ${settings.crossfadeEnabled ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                <span
+                  className={`block w-5 h-5 rounded-full bg-white transition-all ${settings.crossfadeEnabled ? 'translate-x-6' : 'translate-x-0.5'}`}
+                />
               </button>
             </div>
 
@@ -150,7 +172,7 @@ export default function SettingsPage() {
                   min="1"
                   max="12"
                   value={settings.crossfadeDuration}
-                  onChange={(e) => setSettings(prev => ({ ...prev, crossfadeDuration: Number(e.target.value) }))}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, crossfadeDuration: Number(e.target.value) }))}
                   className="w-full h-2 bg-gray-800 rounded-full appearance-none cursor-pointer accent-purple-500"
                 />
               </div>
@@ -162,10 +184,12 @@ export default function SettingsPage() {
                 <p className="text-gray-500 text-sm">Maintain consistent volume levels</p>
               </div>
               <button
-                onClick={() => setSettings(prev => ({ ...prev, normalization: !prev.normalization }))}
+                onClick={() => setSettings((prev) => ({ ...prev, normalization: !prev.normalization }))}
                 className={`w-12 h-6 rounded-full transition-all ${settings.normalization ? 'bg-purple-500' : 'bg-gray-700'}`}
               >
-                <span className={`block w-5 h-5 rounded-full bg-white transition-all ${settings.normalization ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                <span
+                  className={`block w-5 h-5 rounded-full bg-white transition-all ${settings.normalization ? 'translate-x-6' : 'translate-x-0.5'}`}
+                />
               </button>
             </div>
           </div>
@@ -177,17 +201,19 @@ export default function SettingsPage() {
             <HardDrive className="h-5 w-5 text-purple-400" />
             Performance
           </h2>
-          
+
           <div className="flex items-center justify-between py-3">
             <div>
               <p className="font-medium">Hardware Acceleration</p>
               <p className="text-gray-500 text-sm">Use GPU for audio processing</p>
             </div>
             <button
-              onClick={() => setSettings(prev => ({ ...prev, hardwareAcceleration: !prev.hardwareAcceleration }))}
+              onClick={() => setSettings((prev) => ({ ...prev, hardwareAcceleration: !prev.hardwareAcceleration }))}
               className={`w-12 h-6 rounded-full transition-all ${settings.hardwareAcceleration ? 'bg-purple-500' : 'bg-gray-700'}`}
             >
-              <span className={`block w-5 h-5 rounded-full bg-white transition-all ${settings.hardwareAcceleration ? 'translate-x-6' : 'translate-x-0.5'}`} />
+              <span
+                className={`block w-5 h-5 rounded-full bg-white transition-all ${settings.hardwareAcceleration ? 'translate-x-6' : 'translate-x-0.5'}`}
+              />
             </button>
           </div>
         </section>
@@ -198,17 +224,19 @@ export default function SettingsPage() {
             <Keyboard className="h-5 w-5 text-purple-400" />
             Keyboard Shortcuts
           </h2>
-          
+
           <div className="flex items-center justify-between py-3 mb-4">
             <div>
               <p className="font-medium">Enable Shortcuts</p>
               <p className="text-gray-500 text-sm">Use keyboard to control playback</p>
             </div>
             <button
-              onClick={() => setSettings(prev => ({ ...prev, keyboardShortcuts: !prev.keyboardShortcuts }))}
+              onClick={() => setSettings((prev) => ({ ...prev, keyboardShortcuts: !prev.keyboardShortcuts }))}
               className={`w-12 h-6 rounded-full transition-all ${settings.keyboardShortcuts ? 'bg-purple-500' : 'bg-gray-700'}`}
             >
-              <span className={`block w-5 h-5 rounded-full bg-white transition-all ${settings.keyboardShortcuts ? 'translate-x-6' : 'translate-x-0.5'}`} />
+              <span
+                className={`block w-5 h-5 rounded-full bg-white transition-all ${settings.keyboardShortcuts ? 'translate-x-6' : 'translate-x-0.5'}`}
+              />
             </button>
           </div>
 
@@ -220,7 +248,7 @@ export default function SettingsPage() {
               { key: 'M', action: 'Mute' },
               { key: '↑', action: 'Volume Up' },
               { key: '↓', action: 'Volume Down' },
-            ].map(shortcut => (
+            ].map((shortcut) => (
               <div key={shortcut.key} className="flex items-center justify-between p-2 bg-black/30 rounded-lg">
                 <span className="text-gray-400">{shortcut.action}</span>
                 <kbd className="px-2 py-1 bg-gray-800 rounded text-purple-400">{shortcut.key}</kbd>

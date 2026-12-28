@@ -40,19 +40,24 @@ export default function LoginModal({ isOpen, onClose, onLogin, onSwitchToRegiste
           <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
             Login to My Personal DJ
           </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors">
+          <button onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-white transition-colors">
             <X size={24} />
           </button>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/50 rounded-lg text-red-400 text-sm">{error}</div>
+          <div role="alert" className="mb-4 p-3 bg-red-500/10 border border-red-500/50 rounded-lg text-red-400 text-sm">
+            {error}
+          </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">Email</label>
+            <label htmlFor="LoginModal-email" className="block text-sm font-medium text-gray-300 mb-2">
+              Email
+            </label>
             <input
+              id="LoginModal-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -63,8 +68,11 @@ export default function LoginModal({ isOpen, onClose, onLogin, onSwitchToRegiste
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">Password</label>
+            <label htmlFor="LoginModal-password" className="block text-sm font-medium text-gray-300 mb-2">
+              Password
+            </label>
             <input
+              id="LoginModal-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

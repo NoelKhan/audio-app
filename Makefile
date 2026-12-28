@@ -1,54 +1,21 @@
-.PHONY: help setup demo verify clean test backend frontend mobile
+.PHONY: help setup backend web test
 
 help:
-	@echo "Audio App - Makefile Commands"
-	@echo "=============================="
-	@echo "setup     - Install all dependencies"
-	@echo "demo      - Run audio app demos"
-	@echo "verify    - Verify setup"
-	@echo "test      - Run tests"
-	@echo "backend   - Start backend server"
-	@echo "frontend  - Start frontend (web)"
-	@echo "mobile    - Build mobile app"
-	@echo "clean     - Clean generated files"
+	@echo "setup    install packages and create backend/.env"
+	@echo "backend  start the server on http://localhost:5001 (needs MongoDB)"
+	@echo "web      start the web app on http://localhost:3000"
+	@echo "test     run every check"
 
 setup:
-	@echo "Setting up Audio App environment..."
-	pip install -r requirements.txt
-	cd backend && pip install -r requirements.txt
-	cd web && npm install
-	cd mobile && npm install
-	@echo "✓ Setup complete!"
-
-demo:
-	@echo "Running Audio App demos..."
-	python3 run_demos.py
-
-verify:
-	@echo "Verifying Audio App setup..."
-	python3 verify_audio.py
-
-test:
-	@echo "Running Audio App tests..."
-	pytest backend/tests/ -v
-	@echo "✓ Tests complete!"
+	cd backend && npm ci
+	cd web && npm ci
+	@test -f backend/.env || sed "s/^JWT_SECRET=.*/JWT_SECRET=$$(openssl rand -hex 32)/" backend/.env.example > backend/.env
 
 backend:
-	@echo "Starting backend server..."
-	cd backend && python3 app.py
+	cd backend && npm run dev
 
-frontend:
-	@echo "Starting web frontend..."
+web:
 	cd web && npm run dev
 
-mobile:
-	@echo "Building mobile app..."
-	cd mobile && npm run build
-
-clean:
-	@echo "Cleaning Audio App..."
-	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
-	find . -type d -name "node_modules" -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete
-	rm -rf backend/uploads/ backend/*.log
-	@echo "✓ Cleanup complete!"
+test:
+	ci/run.sh

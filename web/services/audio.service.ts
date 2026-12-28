@@ -2,82 +2,30 @@ import { apiClient } from '../lib/apiClient';
 
 export interface AudioFile {
   _id: string;
-  userId: string;
   title: string;
   artist?: string;
-  album?: string;
-  genre?: string;
-  duration: number;
-  fileName: string;
-  filePath: string;
-  fileSize: number;
+  duration: number; // seconds; 0 when the browser could not read it
   mimeType: string;
-  waveformData?: number[];
-  bpm?: number;
-  key?: string;
-  tags: string[];
-  isProcessed: boolean;
-  createdAt: string;
-  updatedAt: string;
 }
 
-export interface UploadAudioData {
-  file: File;
-  title?: string;
-  artist?: string;
-  album?: string;
-  genre?: string;
-  duration?: number;
-  bpm?: number;
-  key?: string;
-  tags?: string[];
-}
+type Reply<T> = { data: T };
 
 export const audioService = {
-  async upload(data: UploadAudioData): Promise<AudioFile> {
-    const formData = new FormData();
-    formData.append('audio', data.file);
-    
-    if (data.title) formData.append('title', data.title);
-    if (data.artist) formData.append('artist', data.artist);
-    if (data.album) formData.append('album', data.album);
-    if (data.genre) formData.append('genre', data.genre);
-    if (data.duration) formData.append('duration', data.duration.toString());
-    if (data.bpm) formData.append('bpm', data.bpm.toString());
-    if (data.key) formData.append('key', data.key);
-    if (data.tags) formData.append('tags', JSON.stringify(data.tags));
-
-    const response = await apiClient.post<{ success: boolean; data: AudioFile }>(
-      '/api/audio/upload',
-      formData,
-      true
-    );
-    return response.data;
+  async upload(file: File, title: string, duration: number): Promise<AudioFile> {
+    const form = new FormData();
+    form.append('title', title);
+    form.append('duration', String(duration));
+    form.append('audio', file);
+    return (await apiClient.post<Reply<AudioFile>>('/api/audio/upload', form)).data;
   },
-
   async getAll(): Promise<AudioFile[]> {
-    const response = await apiClient.get<{ success: boolean; count: number; data: AudioFile[] }>(
-      '/api/audio'
-    );
-    return response.data;
+    return (await apiClient.get<Reply<AudioFile[]>>('/api/audio')).data;
   },
-
-  async getById(id: string): Promise<AudioFile> {
-    const response = await apiClient.get<{ success: boolean; data: AudioFile }>(
-      `/api/audio/${id}`
-    );
-    return response.data;
+  /** The sound itself. An <audio> tag cannot send the login, so the page fetches it. */
+  getSound(id: string): Promise<Blob> {
+    return apiClient.getBlob(`/api/audio/${id}/stream`);
   },
-
-  async update(id: string, data: Partial<AudioFile>): Promise<AudioFile> {
-    const response = await apiClient.put<{ success: boolean; data: AudioFile }>(
-      `/api/audio/${id}`,
-      data
-    );
-    return response.data;
-  },
-
   async delete(id: string): Promise<void> {
-    await apiClient.delete<{ success: boolean; message: string }>(`/api/audio/${id}`);
-  }
+    await apiClient.delete(`/api/audio/${id}`);
+  },
 };
