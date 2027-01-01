@@ -11,7 +11,8 @@ Upload your own audio files, keep them in a private library and play them in the
 - Limits, each set in `backend/.env`: 1 GB of audio per user, and, from one network address, 20 failed sign-ins per 15 minutes
   and 20 sign-up attempts per hour
 
-Whether a format plays depends on the browser. Only WAV has been tried end to end so far.
+Whether a format plays depends on the browser. All five have been uploaded and played in Chromium; Firefox and Safari have not
+been tried.
 
 ## Run it
 
@@ -43,7 +44,8 @@ tests use a real, throwaway MongoDB, which the first run downloads.
   in `web/_mockups/`.
 - Track details cannot be edited in the web app, though the server allows it.
 - A track is downloaded whole before it plays, so long files start slowly.
-- The server trusts the file type the browser reports; it does not inspect the file.
+- The server trusts the file type the browser reports, or the file's extension when the browser does not know the type; it does
+  not inspect the file.
 - No password reset, and signing out does not cancel a login on the server (it lasts 7 days). Add these before putting it on the
   internet.
 - The sign-in limits are kept in memory: restarting the server clears them, and several servers would each count separately. They

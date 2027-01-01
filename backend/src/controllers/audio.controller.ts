@@ -66,7 +66,7 @@ export const uploadAudioFile = handle(async (req, res) => {
       tags: parseTags(req.body.tags),
       fileName: file.filename,
       fileSize: file.size,
-      mimeType: storedMimeType(file.mimetype),
+      mimeType: storedMimeType(file),
     };
     const track = await inTurn(userId.toString(), async () => {
       if ((await storageUsed(userId)) + file.size > maxStoragePerUser()) {

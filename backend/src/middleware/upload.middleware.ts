@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import fs from 'fs';
+import path from 'path';
 
 import type { RequestHandler } from 'express';
 import multer from 'multer';
@@ -7,8 +8,13 @@ import multer from 'multer';
 import { maxFileSize, uploadDir } from '../config/env';
 import { HttpError } from '../http';
 
+interface Format {
+  mimeType: string;
+  extension: string;
+}
+
 // Browsers name the same format differently; each name maps to the one we store.
-const FORMATS: Record<string, { mimeType: string; extension: string }> = {
+const FORMATS: Record<string, Format> = {
   'audio/mpeg': { mimeType: 'audio/mpeg', extension: '.mp3' },
   'audio/mp3': { mimeType: 'audio/mpeg', extension: '.mp3' },
   'audio/wav': { mimeType: 'audio/wav', extension: '.wav' },
@@ -23,7 +29,16 @@ const FORMATS: Record<string, { mimeType: string; extension: string }> = {
   'audio/x-flac': { mimeType: 'audio/flac', extension: '.flac' },
 };
 
-export const storedMimeType = (sent: string): string => FORMATS[sent].mimeType;
+/** A browser that does not know a file's type sends a general one; only then does the file's name decide. */
+const formatOf = (file: Express.Multer.File): Format | undefined => {
+  if (file.mimetype === 'application/octet-stream') {
+    const extension = path.extname(file.originalname).toLowerCase();
+    return Object.values(FORMATS).find((f) => f.extension === extension);
+  }
+  return Object.hasOwn(FORMATS, file.mimetype) ? FORMATS[file.mimetype] : undefined;
+};
+
+export const storedMimeType = (file: Express.Multer.File): string => formatOf(file)!.mimeType;
 
 const upload = multer({
   defParamCharset: 'utf8',
@@ -32,10 +47,10 @@ const upload = multer({
       const dir = uploadDir();
       fs.mkdir(dir, { recursive: true }, (err) => cb(err, dir));
     },
-    filename: (_req, file, cb) => cb(null, `${randomUUID()}${FORMATS[file.mimetype].extension}`),
+    filename: (_req, file, cb) => cb(null, `${randomUUID()}${formatOf(file)!.extension}`),
   }),
   fileFilter: (_req, file, cb) => {
-    if (Object.hasOwn(FORMATS, file.mimetype)) {
+    if (formatOf(file)) {
       cb(null, true);
     } else {
       cb(new HttpError(400, 'Only MP3, WAV, OGG, M4A and FLAC files can be uploaded'));

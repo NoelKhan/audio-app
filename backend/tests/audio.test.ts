@@ -84,6 +84,31 @@ test('the owner can play a track, whole or in part, and nobody else can', async 
   expect((await request(ctx.app).get(url).set('Authorization', b.auth)).status).toBe(404);
 });
 
+// What a browser sends when the system has no name for the file's type.
+test.each([
+  ['song.mp3', 'audio/mpeg'],
+  ['song.wav', 'audio/wav'],
+  ['song.ogg', 'audio/ogg'],
+  ['song.m4a', 'audio/mp4'],
+  ['LOUD.FLAC', 'audio/flac'],
+])('%s sent without a known type is stored as %s', async (filename, stored) => {
+  const a = await signUp(ctx.app);
+  const res = await upload(ctx.app, a.auth, {}, { filename, contentType: 'application/octet-stream' });
+  expect(res.status).toBe(201);
+  expect(res.body.data.mimeType).toBe(stored);
+});
+
+test.each([
+  ['notes.txt', 'application/octet-stream'],
+  ['mp3', 'application/octet-stream'],
+  ['page.mp3', 'text/html'],
+])('%s sent as %s is refused', async (filename, contentType) => {
+  const a = await signUp(ctx.app);
+  const before = ctx.storedFiles();
+  expect((await upload(ctx.app, a.auth, {}, { filename, contentType })).status).toBe(400);
+  expect(ctx.storedFiles()).toEqual(before);
+});
+
 test.each([
   ['audio/mp3', 'audio/mpeg'],
   ['audio/x-wav', 'audio/wav'],
