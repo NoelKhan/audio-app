@@ -11,8 +11,8 @@ Upload your own audio files, keep them in a private library and play them in the
 - Limits, each set in `backend/.env`: 1 GB of audio per user, and, from one network address, 20 failed sign-ins per 15 minutes
   and 20 sign-up attempts per hour
 
-Whether a format plays depends on the browser. All five have been uploaded and played in Chromium; Firefox and Safari have not
-been tried.
+Whether a format plays depends on the browser. All five have been uploaded and played in Chromium and Firefox; Safari has
+not been tried.
 
 ## Run it
 
