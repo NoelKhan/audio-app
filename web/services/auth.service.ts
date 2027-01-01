@@ -31,8 +31,8 @@ export interface LoginData {
 }
 
 export const authService = {
-  async register(data: RegisterData): Promise<User> {
-    const response = await apiClient.post<AuthResponse>('/api/auth/register', data);
+  async register(data: RegisterData, signal?: AbortSignal): Promise<User> {
+    const response = await apiClient.post<AuthResponse>('/api/auth/register', data, signal);
     if (response.data.token) {
       setToken(response.data.token);
     }
@@ -41,12 +41,12 @@ export const authService = {
       username: response.data.username,
       email: response.data.email,
       createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
     };
   },
 
-  async login(data: LoginData): Promise<User> {
-    const response = await apiClient.post<AuthResponse>('/api/auth/login', data);
+  async login(data: LoginData, signal?: AbortSignal): Promise<User> {
+    const response = await apiClient.post<AuthResponse>('/api/auth/login', data, signal);
     if (response.data.token) {
       setToken(response.data.token);
     }
@@ -55,7 +55,7 @@ export const authService = {
       username: response.data.username,
       email: response.data.email,
       createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
     };
   },
 
@@ -66,5 +66,5 @@ export const authService = {
 
   logout(): void {
     removeToken();
-  }
+  },
 };

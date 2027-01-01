@@ -9,7 +9,7 @@ export const removeToken = (): void => localStorage.removeItem('token');
 
 const SIGN_IN_PATHS = ['/api/auth/login', '/api/auth/register'];
 
-const request = async (method: string, path: string, body?: unknown): Promise<Response> => {
+const request = async (method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> => {
   const headers: Record<string, string> = {};
   // Signing in needs no saved login, and a wrong password there must not end one.
   const token = SIGN_IN_PATHS.includes(path) ? null : getToken();
@@ -21,6 +21,7 @@ const request = async (method: string, path: string, body?: unknown): Promise<Re
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
+      signal,
       headers,
       body: isForm ? body : body === undefined ? undefined : JSON.stringify(body),
     });
@@ -41,7 +42,8 @@ const request = async (method: string, path: string, body?: unknown): Promise<Re
 export const apiClient = {
   get: async <T>(path: string): Promise<T> => (await request('GET', path)).json(),
   getBlob: async (path: string): Promise<Blob> => (await request('GET', path)).blob(),
-  post: async <T>(path: string, body: unknown): Promise<T> => (await request('POST', path, body)).json(),
+  post: async <T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> =>
+    (await request('POST', path, body, signal)).json(),
   put: async <T>(path: string, body: unknown): Promise<T> => (await request('PUT', path, body)).json(),
   delete: async <T>(path: string): Promise<T> => (await request('DELETE', path)).json(),
 };

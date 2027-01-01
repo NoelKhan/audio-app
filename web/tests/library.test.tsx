@@ -44,8 +44,9 @@ beforeEach(() => {
     const auth = new Headers(init.headers).get('Authorization');
     calls.push({ method, path, auth, body: init.body });
     if (hold?.match(method, path)) await hold.until;
+    init.signal?.throwIfAborted(); // As the real fetch does.
     const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
-    if (path === '/api/auth/login')
+    if (path === '/api/auth/login' || path === '/api/auth/register')
       return json(200, { data: { _id: 'u', username: 'sam', email: 's@example.com', token: 'tok' } });
     if (auth !== 'Bearer tok') return json(401, { message: 'Not authorized, no token' });
     if (failWith?.method === method && path !== '/api/auth/me')
@@ -289,7 +290,10 @@ test('a track ending does not override the one already asked for, and Next moves
   await user.click(screen.getByRole('button', { name: 'Play Song 3' }));
   act(() => void player.dispatchEvent(new Event('ended')));
   await settle();
-  expect(calls.some((c) => c.path === '/api/audio/t2/stream')).toBe(false);
+  expect(calls.filter((c) => c.path.endsWith('/stream')).map((c) => c.path)).toEqual([
+    '/api/audio/t1/stream',
+    '/api/audio/t3/stream',
+  ]);
   await user.click(screen.getByRole('button', { name: 'Next track' }));
   expect(await screen.findByLabelText('Now playing: Song 4')).toBeTruthy();
   await release();
@@ -323,13 +327,62 @@ test.each(['Sign in', 'Create an account'])(
   }
 );
 
-test('signing in from another tab opens the library here and closes the form', async () => {
-  tracks = [song(1)];
-  const user = open(false);
+test.each(['Sign in', 'Create an account'])(
+  'signing in from another tab opens the library here and closes the "%s" form for good',
+  async (name) => {
+    tracks = [song(1)];
+    const user = open(false);
+    await user.click(await screen.findByRole('button', { name }));
+    otherTab('tok');
+    expect(await screen.findByText('Song 1')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  }
+);
+
+const signIn = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: 'Sign in' }));
-  otherTab('tok');
-  expect(await screen.findByText('Song 1')).toBeTruthy();
-  expect(screen.queryByRole('dialog')).toBeNull();
+  await user.type(screen.getByLabelText('Email'), 's@example.com');
+  await user.type(screen.getByLabelText('Password'), 'password{Enter}');
+};
+
+test('closing the sign-in form cancels the sign-in', async () => {
+  const user = open(false);
+  const release = holdCalls((_m, path) => path === '/api/auth/login');
+  await signIn(user);
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  await release();
+  await settle();
+  expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+  expect(localStorage.getItem('token')).toBeNull();
+});
+
+test('closing the sign-up form cancels signing in to the new account', async () => {
+  const user = open(false);
+  const release = holdCalls((_m, path) => path === '/api/auth/register');
+  await user.click(await screen.findByRole('button', { name: 'Create an account' }));
+  await user.type(screen.getByLabelText('Username'), 'sam');
+  await user.type(screen.getByLabelText('Email'), 's@example.com');
+  await user.type(screen.getByLabelText('Password'), 'password');
+  await user.type(screen.getByLabelText('Confirm Password'), 'password{Enter}');
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  await release();
+  await settle();
+  expect(calls.some((c) => c.path === '/api/auth/register')).toBe(true);
+  expect(localStorage.getItem('token')).toBeNull();
+});
+
+test('a late refusal of an old login does not end a sign-in made since', async () => {
+  const user = open(false);
+  await screen.findByRole('button', { name: 'Sign in' });
+  const release = holdCalls((_m, path) => path === '/api/auth/me');
+  otherTab('expired');
+  await signIn(user);
+  await screen.findByRole('button', { name: 'Sign out' });
+  await release();
+  await settle();
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
 });
 
 test('signing in never sends a saved login along', async () => {

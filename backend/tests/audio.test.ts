@@ -164,9 +164,13 @@ test('an upload with a flood of extra fields is refused and leaves nothing on di
   expect(ctx.storedFiles()).toEqual(before);
 });
 
-test('a malformed length gives 400', async () => {
+test.each([
+  ['duration[a]', '1'],
+  ['duration', '-1'],
+  ['duration', 'Infinity'],
+])('a length sent as %s = %s gives 400', async (field, value) => {
   const a = await signUp(ctx.app);
-  expect((await upload(ctx.app, a.auth, { 'duration[a]': '1' })).status).toBe(400);
+  expect((await upload(ctx.app, a.auth, { [field]: value })).status).toBe(400);
 });
 
 test('a field name with brackets is refused at once instead of building a huge list', async () => {

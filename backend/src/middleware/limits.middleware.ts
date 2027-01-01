@@ -27,8 +27,26 @@ export const limitSignUp = perAddress(signUpLimit(), 60 * MINUTE, false);
 const size = (bytes: number): string =>
   bytes >= 1e9 ? `${+(bytes / 1e9).toFixed(1)} GB` : `${Math.floor(bytes / 1e6)} MB`;
 
-export const libraryFull = (): HttpError =>
-  new HttpError(413, `Your library is full: it holds up to ${size(maxStoragePerUser())}. Delete a track to make room.`);
+export const notEnoughRoom = (): HttpError =>
+  new HttpError(
+    413,
+    `Not enough room: your library holds up to ${size(maxStoragePerUser())} in total. Delete a track or choose a smaller file.`
+  );
+
+const turns = new Map<string, Promise<unknown>>();
+
+/** Runs a user's jobs one after another, so that none sees the library halfway through another's change. */
+export const inTurn = <T>(userId: string, job: () => Promise<T>): Promise<T> => {
+  const run = (turns.get(userId) ?? Promise.resolve()).then(job, job);
+  turns.set(userId, run);
+  const finished = () => {
+    if (turns.get(userId) === run) {
+      turns.delete(userId);
+    }
+  };
+  run.then(finished, finished);
+  return run;
+};
 
 const openUploads = new Map<string, number>();
 
@@ -37,6 +55,9 @@ const openUploads = new Map<string, number>();
  * arriving at once is limited too; otherwise one user could fill the disk with them.
  */
 export const limitUploads = handle(async (req, res, next) => {
+  if (res.closed) {
+    return; // The caller left while their login was checked; 'close' will not fire again to free the place.
+  }
   const id = req.user!._id.toString();
   const open = openUploads.get(id) ?? 0;
   if (open >= UPLOADS_AT_ONCE) {
@@ -52,7 +73,7 @@ export const limitUploads = handle(async (req, res, next) => {
     }
   });
   if ((await storageUsed(req.user!._id)) >= maxStoragePerUser()) {
-    throw libraryFull();
+    throw notEnoughRoom();
   }
   next();
 });

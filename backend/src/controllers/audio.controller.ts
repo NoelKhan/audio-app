@@ -1,10 +1,10 @@
 import fs from 'fs/promises';
 import path from 'path';
 
-import { maxStoragePerUser, uploadDir } from '../config/env';
+import { downloadStallMs, maxStoragePerUser, uploadDir } from '../config/env';
 import { handle, HttpError, idParam, pick } from '../http';
 import type { AuthRequest } from '../middleware/auth.middleware';
-import { libraryFull } from '../middleware/limits.middleware';
+import { inTurn, notEnoughRoom } from '../middleware/limits.middleware';
 import { storedMimeType } from '../middleware/upload.middleware';
 import AudioFile, { storageUsed } from '../models/AudioFile.model';
 import type { IAudioFile } from '../models/AudioFile.model';
@@ -55,11 +55,11 @@ export const uploadAudioFile = handle(async (req, res) => {
   if (!file) {
     throw new HttpError(400, 'No file uploaded');
   }
-  let track: IAudioFile | undefined;
+  const userId = req.user!._id;
   try {
-    track = await AudioFile.create({
+    const details = {
       ...pick(req.body, ['artist', 'album', 'genre', 'key']),
-      userId: req.user!._id,
+      userId,
       title: req.body.title || path.parse(file.originalname).name,
       duration: parseDuration(req.body.duration),
       bpm: req.body.bpm || undefined,
@@ -67,15 +67,16 @@ export const uploadAudioFile = handle(async (req, res) => {
       fileName: file.filename,
       fileSize: file.size,
       mimeType: storedMimeType(file.mimetype),
+    };
+    const track = await inTurn(userId.toString(), async () => {
+      if ((await storageUsed(userId)) + file.size > maxStoragePerUser()) {
+        throw notEnoughRoom();
+      }
+      return AudioFile.create(details);
     });
-    // Checked after saving, so of several uploads arriving together the last always sees the others.
-    if ((await storageUsed(req.user!._id)) > maxStoragePerUser()) {
-      throw libraryFull();
-    }
     res.status(201).json({ success: true, data: track });
   } catch (err) {
     await fs.rm(file.path, { force: true });
-    await track?.deleteOne();
     throw err;
   }
 });
@@ -91,6 +92,8 @@ export const getAudioFile = handle(async (req, res) => {
 
 export const streamAudioFile = handle(async (req, res, next) => {
   const track = await findOwn(req);
+  // A download nobody reads would keep even a deleted file on disk. Any progress starts the wait again.
+  res.setTimeout(downloadStallMs(), () => res.destroy());
   // express answers Range requests itself.
   res.sendFile(
     path.basename(track.fileName),

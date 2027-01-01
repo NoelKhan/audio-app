@@ -29,9 +29,10 @@ export default function Dialog({
         e.preventDefault();
         onClose();
       }}
-      className="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-black/70 text-white backdrop-blur-sm"
+      className="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none bg-black/70 text-white backdrop-blur-sm"
     >
-      {children}
+      {/* Centred by its margins, so a form taller than the window can still be scrolled to its top. */}
+      <div className="m-auto w-full max-w-md">{children}</div>
     </dialog>
   );
 }

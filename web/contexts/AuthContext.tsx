@@ -8,8 +8,9 @@ interface AuthContextType {
   user: User | null;
   /** True only while a saved login is being checked. */
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (username: string, email: string, password: string) => Promise<void>;
+  /** Aborting the signal drops the answer, so nobody is signed in. */
+  login: (email: string, password: string, signal: AbortSignal) => Promise<void>;
+  register: (username: string, email: string, password: string, signal: AbortSignal) => Promise<void>;
   logout: () => void;
 }
 
@@ -67,8 +68,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const value: AuthContextType = {
     user,
     loading,
-    login: async (email, password) => decide(await authService.login({ email, password })),
-    register: async (username, email, password) => decide(await authService.register({ username, email, password })),
+    login: async (email, password, signal) => decide(await authService.login({ email, password }, signal)),
+    register: async (username, email, password, signal) =>
+      decide(await authService.register({ username, email, password }, signal)),
     logout: () => {
       authService.logout();
       decide(null);

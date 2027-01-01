@@ -9,6 +9,8 @@ import { useAuth } from '@/contexts/AuthContext';
 export default function Home() {
   const { user, loading, login, register, logout } = useAuth();
   const [form, setForm] = useState<'login' | 'register' | null>(null);
+  // Another tab can sign in while a form is open here; it must not come back at sign-out.
+  if (user && form) setForm(null);
 
   return (
     <main className="min-h-screen bg-gray-950 text-gray-100">

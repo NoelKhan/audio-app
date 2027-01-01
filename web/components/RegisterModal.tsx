@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, UserPlus } from 'lucide-react';
 import Dialog from './Dialog';
 
 interface RegisterModalProps {
   onClose: () => void;
-  onRegister: (username: string, email: string, password: string) => Promise<void>;
+  onRegister: (username: string, email: string, password: string, signal: AbortSignal) => Promise<void>;
   onSwitchToLogin: () => void;
 }
 
@@ -17,6 +17,10 @@ export default function RegisterModal({ onClose, onRegister, onSwitchToLogin }: 
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const attempt = useRef<AbortController | null>(null);
+
+  // However this form goes away, an answer still on its way must not sign anyone in.
+  useEffect(() => () => attempt.current?.abort(), []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,9 +37,10 @@ export default function RegisterModal({ onClose, onRegister, onSwitchToLogin }: 
     }
 
     setLoading(true);
+    attempt.current = new AbortController();
 
     try {
-      await onRegister(username, email, password);
+      await onRegister(username, email, password, attempt.current.signal);
       onClose();
     } catch (err: any) {
       setError(err.message || 'Registration failed');

@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, LogIn } from 'lucide-react';
 import Dialog from './Dialog';
 
 interface LoginModalProps {
   onClose: () => void;
-  onLogin: (email: string, password: string) => Promise<void>;
+  onLogin: (email: string, password: string, signal: AbortSignal) => Promise<void>;
   onSwitchToRegister: () => void;
 }
 
@@ -15,14 +15,19 @@ export default function LoginModal({ onClose, onLogin, onSwitchToRegister }: Log
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const attempt = useRef<AbortController | null>(null);
+
+  // However this form goes away, an answer still on its way must not sign anyone in.
+  useEffect(() => () => attempt.current?.abort(), []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
+    attempt.current = new AbortController();
 
     try {
-      await onLogin(email, password);
+      await onLogin(email, password, attempt.current.signal);
       onClose();
     } catch (err: any) {
       setError(err.message || 'Login failed');

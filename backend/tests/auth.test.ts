@@ -86,11 +86,14 @@ test("one user cannot change another user's profile", async () => {
   expect(me.body.data.username).toBe(b.username);
 });
 
-test('a hostile email is refused at once instead of blocking the server', async () => {
+test.each([
+  ['repeated @.', `${'@.'.repeat(2000)} x`],
+  ['a long run of dots', `a@${'.'.repeat(95_000)}@`],
+])('a hostile email (%s) is refused at once instead of blocking the server', async (_name, email) => {
   const started = Date.now();
   const res = await request(ctx.app)
     .post('/api/auth/register')
-    .send({ username: 'hostile', email: `${'@.'.repeat(2000)} x`, password: 'correct-horse' });
+    .send({ username: 'hostile', email, password: 'correct-horse' });
   expect(res.status).toBe(400);
   expect(Date.now() - started).toBeLessThan(1000);
 });

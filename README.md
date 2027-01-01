@@ -9,7 +9,7 @@ Upload your own audio files, keep them in a private library and play them in the
 - See your library, play tracks, skip, seek, and delete them
 - Each user sees only their own files
 - Limits, each set in `backend/.env`: 1 GB of audio per user, and, from one network address, 20 failed sign-ins per 15 minutes
-  and 20 new accounts per hour
+  and 20 sign-up attempts per hour
 
 Whether a format plays depends on the browser. Only WAV has been tried end to end so far.
 

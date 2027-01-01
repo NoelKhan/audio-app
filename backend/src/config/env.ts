@@ -21,6 +21,7 @@ const positive = (name: string, fallback: number): number => {
 
 export const maxFileSize = (): number => positive('MAX_FILE_SIZE', 100_000_000);
 export const maxStoragePerUser = (): number => positive('MAX_STORAGE_PER_USER', 1_000_000_000);
+export const downloadStallMs = (): number => positive('DOWNLOAD_STALL_MS', 60_000);
 export const signInLimit = (): number => positive('SIGN_IN_LIMIT', 20);
 export const signUpLimit = (): number => positive('SIGN_UP_LIMIT', 20);
 

@@ -1,5 +1,6 @@
 import http from 'http';
 import type { AddressInfo } from 'net';
+import net from 'net';
 
 import request from 'supertest';
 
@@ -111,7 +112,7 @@ describe('storage', () => {
     expect((await upload(ctx.app, a.auth)).status).toBe(201);
     const full = await upload(ctx.app, a.auth);
     expect(full.status).toBe(413);
-    expect(full.body.message).toMatch(/library is full/i);
+    expect(full.body.message).toMatch(/not enough room/i);
     expect(ctx.storedFiles()).toHaveLength(2);
     expect(await count(a.auth)).toBe(2);
 
@@ -138,6 +139,38 @@ describe('storage', () => {
     await Promise.all(Array.from({ length: 3 }, () => upload(ctx.app, a.auth)));
     expect(await count(a.auth)).toBeLessThanOrEqual(2);
     expect(ctx.storedFiles()).toHaveLength(await count(a.auth));
+  });
+
+  test('of two uploads sent together, one is kept when one fits', async () => {
+    await upload(ctx.app, a.auth);
+    for (let round = 0; round < 10; round += 1) {
+      const both = await Promise.all([upload(ctx.app, a.auth), upload(ctx.app, a.auth)]);
+      expect(both.map((r) => r.status).sort()).toEqual([201, 413]);
+      const kept = both.find((r) => r.status === 201)!.body.data._id;
+      await request(ctx.app).delete(`/api/audio/${kept}`).set('Authorization', a.auth);
+    }
+  });
+
+  test('uploads dropped just as they start do not use up the places', async () => {
+    const server = http.createServer(ctx.app).listen(0);
+    const { port } = server.address() as AddressInfo;
+    for (let i = 0; i < 12; i += 1) {
+      const socket = net.connect(port);
+      socket.on('error', () => undefined);
+      await new Promise((r) => socket.once('connect', r));
+      await new Promise((r) =>
+        socket.write(
+          `POST /api/audio/upload HTTP/1.1\r\nHost: x\r\nAuthorization: ${a.auth}\r\n` +
+            'Content-Type: multipart/form-data; boundary=x\r\nContent-Length: 1000\r\n\r\n--x\r\n',
+          r
+        )
+      );
+      await new Promise((r) => setTimeout(r, i % 3));
+      socket.resetAndDestroy();
+    }
+    await new Promise((r) => setTimeout(r, 500));
+    expect((await upload(ctx.app, a.auth)).status).toBe(201);
+    server.close();
   });
 
   test('only a few uploads can be open at once, and closing them frees the places', async () => {
