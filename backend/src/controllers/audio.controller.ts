@@ -1,11 +1,12 @@
 import fs from 'fs/promises';
 import path from 'path';
 
-import { uploadDir } from '../config/env';
+import { maxStoragePerUser, uploadDir } from '../config/env';
 import { handle, HttpError, idParam, pick } from '../http';
 import type { AuthRequest } from '../middleware/auth.middleware';
+import { libraryFull } from '../middleware/limits.middleware';
 import { storedMimeType } from '../middleware/upload.middleware';
-import AudioFile from '../models/AudioFile.model';
+import AudioFile, { storageUsed } from '../models/AudioFile.model';
 import type { IAudioFile } from '../models/AudioFile.model';
 import Playlist from '../models/Playlist.model';
 import Project from '../models/Project.model';
@@ -54,8 +55,9 @@ export const uploadAudioFile = handle(async (req, res) => {
   if (!file) {
     throw new HttpError(400, 'No file uploaded');
   }
+  let track: IAudioFile | undefined;
   try {
-    const track = await AudioFile.create({
+    track = await AudioFile.create({
       ...pick(req.body, ['artist', 'album', 'genre', 'key']),
       userId: req.user!._id,
       title: req.body.title || path.parse(file.originalname).name,
@@ -66,9 +68,14 @@ export const uploadAudioFile = handle(async (req, res) => {
       fileSize: file.size,
       mimeType: storedMimeType(file.mimetype),
     });
+    // Checked after saving, so of several uploads arriving together the last always sees the others.
+    if ((await storageUsed(req.user!._id)) > maxStoragePerUser()) {
+      throw libraryFull();
+    }
     res.status(201).json({ success: true, data: track });
   } catch (err) {
     await fs.rm(file.path, { force: true });
+    await track?.deleteOne();
     throw err;
   }
 });

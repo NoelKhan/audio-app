@@ -12,14 +12,16 @@ export interface TestApp {
   storedFiles: () => string[];
 }
 
-/** Starts the real app on its own database and upload folder, and cleans both up afterwards. */
-export const setupApp = (dbName: string): TestApp => {
+/** Starts the real app on its own database and upload folder, and cleans both up afterwards. Settings are read when the app loads. */
+export const setupApp = (dbName: string, settings: Record<string, string> = {}): TestApp => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audio-app-'));
   const uploadDir = path.join(dir, 'uploads');
   process.env.UPLOAD_PATH = uploadDir;
   process.env.MAX_FILE_SIZE = '200000';
   process.env.JWT_SECRET = 'a-secret-used-only-by-the-tests-0123456789';
   process.env.NODE_ENV = 'test';
+  // Every test comes from one address, so the normal limits would stop the tests themselves.
+  Object.assign(process.env, { SIGN_IN_LIMIT: '1000', SIGN_UP_LIMIT: '1000' }, settings);
 
   const ctx = {
     uploadDir,

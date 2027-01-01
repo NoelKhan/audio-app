@@ -5,7 +5,7 @@ import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 
-import { jwtSecret } from './config/env';
+import { jwtSecret, trustedProxies } from './config/env';
 import { errorHandler } from './middleware/error.middleware';
 import { notFound } from './middleware/notFound.middleware';
 import audioRoutes from './routes/audio.routes';
@@ -18,6 +18,7 @@ export const createApp = (): Application => {
   jwtSecret(); // Refuse to start without a safe key.
 
   const app = express();
+  app.set('trust proxy', trustedProxies());
   app.use(helmet());
   app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:3000' }));
   app.use(compression());

@@ -92,4 +92,15 @@ const AudioFileSchema = new Schema<IAudioFile>(
 AudioFileSchema.index({ userId: 1, createdAt: -1 });
 AudioFileSchema.index({ title: 'text', artist: 'text', album: 'text' });
 
-export default mongoose.model<IAudioFile>('AudioFile', AudioFileSchema);
+const AudioFile = mongoose.model<IAudioFile>('AudioFile', AudioFileSchema);
+
+/** Bytes of audio a user has stored. Added up each time, so it cannot drift from what is really there. */
+export const storageUsed = async (userId: unknown): Promise<number> => {
+  const [total] = await AudioFile.aggregate<{ bytes: number }>([
+    { $match: { userId } },
+    { $group: { _id: null, bytes: { $sum: '$fileSize' } } },
+  ]);
+  return total?.bytes ?? 0;
+};
+
+export default AudioFile;
