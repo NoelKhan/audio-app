@@ -16,6 +16,7 @@ const FORMATS: Record<string, { mimeType: string; extension: string }> = {
   'audio/x-wav': { mimeType: 'audio/wav', extension: '.wav' },
   'audio/vnd.wave': { mimeType: 'audio/wav', extension: '.wav' },
   'audio/ogg': { mimeType: 'audio/ogg', extension: '.ogg' },
+  'application/ogg': { mimeType: 'audio/ogg', extension: '.ogg' },
   'audio/mp4': { mimeType: 'audio/mp4', extension: '.m4a' },
   'audio/x-m4a': { mimeType: 'audio/mp4', extension: '.m4a' },
   'audio/flac': { mimeType: 'audio/flac', extension: '.flac' },

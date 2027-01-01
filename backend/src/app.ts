@@ -19,6 +19,9 @@ export const createApp = (): Application => {
 
   const app = express();
   app.set('trust proxy', trustedProxies());
+  // A request sent before the last answer finished has no socket of its own yet, so it would never hear the connection
+  // close and would keep its files and upload place. Browsers never send one.
+  app.use((req, res, next) => (res.socket ? next() : req.socket.destroy()));
   app.use(helmet());
   app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:3000' }));
   app.use(compression());

@@ -1,6 +1,8 @@
 {
   "name": "my-personal-dj-backend",
   "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
   "description": "Backend API for My Personal DJ audio application",
   "main": "dist/server.js",
   "scripts": {

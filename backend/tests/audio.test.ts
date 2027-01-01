@@ -90,6 +90,7 @@ test.each([
   ['audio/wave', 'audio/wav'],
   ['audio/x-flac', 'audio/flac'],
   ['audio/x-m4a', 'audio/mp4'],
+  ['application/ogg', 'audio/ogg'], // Firefox's name for it
 ])('a file sent as %s is stored as %s', async (sent, stored) => {
   const a = await signUp(ctx.app);
   const res = await upload(ctx.app, a.auth, {}, { contentType: sent });

@@ -7,7 +7,7 @@ Archived on 2026-12-23, and the files in the second table on 2026-12-28. `git lo
 
 | File | What it was | Written | Last changed | Use instead |
 | --- | --- | --- | --- | --- |
-| [`ACHIEVEMENT_SUMMARY.md`](./ACHIEVEMENT_SUMMARY.md) | Completion report from when the project was generated | 2025-12-30 | 2026-02-18 | [`README.md`](../README.md) |
+| `ACHIEVEMENT_SUMMARY.md` | Completion report, not in the public copy | 2025-12-30 | 2026-02-18 | [`README.md`](../README.md) |
 | [`ERROR_FIXES_COMPLETE.md`](./ERROR_FIXES_COMPLETE.md) | Report on one round of error fixes | 2025-12-30 | 2026-02-18 | [`README.md`](../README.md) |
 | [`FINAL_STATUS.md`](./FINAL_STATUS.md) | One-off status snapshot | 2025-12-30 | 2026-02-18 | [`README.md`](../README.md) |
 | [`IMPLEMENTATION_STATUS.md`](./IMPLEMENTATION_STATUS.md) | One-off status snapshot | 2025-12-30 | 2026-02-18 | [`README.md`](../README.md) |

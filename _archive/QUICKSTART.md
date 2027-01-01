@@ -73,9 +73,9 @@ Visit: http://localhost:3000
 
 ## Documentation
 
-- [Complete Project Summary](_archive/PROJECT_COMPLETE.md)
+- [Complete Project Summary](./PROJECT_COMPLETE.md)
 - [Audio Integration Guide](AUDIO_INTEGRATION_GUIDE.md)
-- [Backend API Docs](backend/README.md)
+- [Backend API Docs](../backend/README.md)
 - [Deployment Guide](DEPLOYMENT_GUIDE.md)
 - [Testing Guide](TESTING_GUIDE.md)
 
@@ -89,7 +89,7 @@ Visit: http://localhost:3000
 - `GET /api/playlists` - Get playlists
 - `POST /api/projects` - Save music projects
 
-See [backend/README.md](backend/README.md) for complete API documentation.
+See [backend/README.md](../backend/README.md) for complete API documentation.
 
 ## Project Structure
 
