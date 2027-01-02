@@ -41,14 +41,18 @@ export default function Library() {
   // The player and the loading line show a track's present name, even if it was changed after they started.
   const nameOf = (track: AudioFile): string => (tracks?.find((t) => t._id === track._id) ?? track).title;
 
-  const { playing, loading, play, forget, playerProps } = usePlayer({
+  const { playing, loading, problem, play, forget, playerProps } = usePlayer({
     nameOf,
-    onMessage: setError,
     onFinished: () => step(1),
   });
 
+  const choose = (track: AudioFile) => {
+    setError('');
+    play(track);
+  };
+
   const step = (by: number) => {
-    const from = loading ?? playing;
+    const from = loading?.track ?? playing;
     const index = tracks?.findIndex((t) => t._id === from?._id) ?? -1;
     const next = index < 0 ? undefined : tracks?.[index + by];
     if (next) play(next);
@@ -119,13 +123,23 @@ export default function Library() {
       </label>
       <div role="status" className="min-h-6 text-sm text-gray-300">
         {uploading && <p>{uploading}</p>}
-        {loading && <p>Loading {nameOf(loading)}…</p>}
+        {loading && (
+          <p>
+            {loading.waiting
+              ? `${nameOf(loading.track)} could not be loaded yet. Trying again…`
+              : `Loading ${nameOf(loading.track)}…`}
+          </p>
+        )}
       </div>
-      {error && (
-        <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300">
-          {error}
+      {[error, problem].filter(Boolean).map((message) => (
+        <p
+          key={message}
+          role="alert"
+          className="rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300"
+        >
+          {message}
         </p>
-      )}
+      ))}
       {loadError && (
         <div role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300">
           <p>Your library could not be loaded. {loadError}</p>
@@ -151,7 +165,7 @@ export default function Library() {
             }`}
           >
             <button
-              onClick={() => play(track)}
+              onClick={() => choose(track)}
               aria-label={`Play ${track.title}`}
               className="rounded-full bg-purple-600 p-2 hover:bg-purple-700"
             >

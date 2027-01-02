@@ -20,15 +20,15 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface Options {
   nameOf: (track: AudioFile) => string;
-  /** '' takes the last message away. */
-  onMessage: (message: string) => void;
   onFinished: () => void;
 }
 
 /** Plays one track at a time, and picks a sound up again where it broke when its link ran out or the connection dropped. */
-export function usePlayer({ nameOf, onMessage, onFinished }: Options) {
+export function usePlayer({ nameOf, onFinished }: Options) {
   const [playing, setPlaying] = useState<Playing | null>(null);
-  const [loading, setLoading] = useState<AudioFile | null>(null);
+  const [loading, setLoading] = useState<{ track: AudioFile; waiting: boolean } | null>(null);
+  /** What went wrong. final: about a track the server will not play, so it stays true when another one plays. */
+  const [problem, setProblem] = useState<{ text: string; final: boolean } | null>(null);
   const element = useRef<HTMLAudioElement | null>(null);
   /** The same as playing, for work that ends after the page was last drawn. */
   const now = useRef<Playing | null>(null);
@@ -47,11 +47,11 @@ export function usePlayer({ nameOf, onMessage, onFinished }: Options) {
     setPlaying(next);
   };
 
-  const load = async (track: AudioFile, place: Place | null, waits: number[]) => {
+  const load = async (track: AudioFile, place: Place | null) => {
     const request = { id: track._id };
     wanted.current = request;
-    setLoading(track);
-    let failure = '';
+    setLoading({ track, waiting: false });
+    let failure: typeof problem = null;
     for (let tries = 0; wanted.current === request; tries++) {
       try {
         const url = await audioService.getLink(track._id);
@@ -60,17 +60,19 @@ export function usePlayer({ nameOf, onMessage, onFinished }: Options) {
           show({ track, url, from: place?.from, paused: place?.paused, rate: place?.rate });
         break;
       } catch (err) {
-        if (!(err instanceof RequestError && err.mayPass) || tries >= waits.length) {
-          failure = messageOf(err);
+        const mayPass = err instanceof RequestError && err.mayPass;
+        if (!mayPass || tries >= RETRY_WAITS.length) {
+          failure = { text: messageOf(err), final: !mayPass };
           break;
         }
-        await sleep(waits[tries]);
+        if (wanted.current === request) setLoading({ track, waiting: true });
+        await sleep(RETRY_WAITS[tries]);
       }
     }
     if (wanted.current !== request) return;
     wanted.current = null;
     setLoading(null);
-    if (failure) onMessage(failure);
+    if (failure) setProblem(failure);
     // The sound that was playing broke while this one was asked for.
     if (failure && broken.current && broken.current !== place) pickUp();
   };
@@ -81,14 +83,14 @@ export function usePlayer({ nameOf, onMessage, onFinished }: Options) {
 
   const pickUp = () => {
     const place = brokenHere();
-    if (place) void load(now.current!.track, place, RETRY_WAITS);
+    if (place) void load(now.current!.track, place);
   };
 
   const play = (track: AudioFile) => {
-    onMessage('');
+    setProblem(null);
     const place = broken.current?.id === track._id ? broken.current : null;
     if (place) place.paused = false;
-    void load(track, place, []);
+    void load(track, place);
   };
 
   /** Takes a deleted track away, whether it is playing or on its way. */
@@ -121,13 +123,11 @@ export function usePlayer({ nameOf, onMessage, onFinished }: Options) {
     if (wanted.current) return; // Another sound is on its way.
     const name = `“${nameOf(current.track)}”`;
     // Once for each place, or a file that is broken there would be asked for over and over.
-    if (mayWorkAgain && broken.current!.from !== current.from) pickUp();
-    else if (mayWorkAgain) onMessage(`The connection was lost while playing ${name}.`);
-    else if (heard) onMessage(`This browser cannot play ${name}.`);
-    else
-      onMessage(
-        `${name} could not be played. The connection may have failed, or this browser may not know the format.`
-      );
+    if (mayWorkAgain && broken.current!.from !== current.from) return pickUp();
+    let text = `${name} could not be played. The connection may have failed, or this browser may not know the format.`;
+    if (mayWorkAgain) text = `The connection was lost while playing ${name}.`;
+    else if (heard) text = `This browser cannot play ${name}.`;
+    setProblem({ text, final: false });
   };
 
   const attach = useCallback((player: HTMLAudioElement | null) => {
@@ -153,6 +153,7 @@ export function usePlayer({ nameOf, onMessage, onFinished }: Options) {
       const player = element.current!;
       worked.current = now.current?.url ?? '';
       broken.current = null;
+      setProblem((last) => (last?.final ? last : null));
       if (playing?.from) player.currentTime = playing.from;
       if (playing?.rate) player.playbackRate = playing.rate;
     },
@@ -165,6 +166,11 @@ export function usePlayer({ nameOf, onMessage, onFinished }: Options) {
       place.from = player.currentTime;
       place.alive = true;
     },
+    // The listener moved during the wait, perhaps back.
+    onSeeking: () => {
+      const place = brokenHere();
+      if (place && !element.current!.ended) place.from = element.current!.currentTime;
+    },
     // A player with no sound left pauses itself, which is not what the listener asked for.
     onPause: () => {
       const place = brokenHere();
@@ -175,13 +181,16 @@ export function usePlayer({ nameOf, onMessage, onFinished }: Options) {
       if (!place) return;
       place.paused = false;
       if (wanted.current) return;
-      onMessage('');
+      setProblem(null);
       pickUp();
     },
     onEnded: () => {
-      if (!element.current?.error && !wanted.current) onFinished(); // Otherwise the track already asked for comes next.
+      if (wanted.current) return; // The track already asked for comes next.
+      // A broken sound has only run out. The server may be back since the last try.
+      if (element.current?.error) pickUp();
+      else onFinished();
     },
   };
 
-  return { playing: playing?.track ?? null, loading, play, forget, playerProps };
+  return { playing: playing?.track ?? null, loading, problem: problem?.text, play, forget, playerProps };
 }

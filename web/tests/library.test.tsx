@@ -824,3 +824,122 @@ test("play on a player that never started does not use another track's place", a
   ready(player);
   expect(player.currentTime).toBe(0);
 });
+
+const linksAsked = (id: string) => calls.filter((c) => c.path.endsWith(`/${id}/link`)).length;
+/** Starts an outage, and ends it once the page has noticed. */
+const outageDuring = async (action: () => unknown) => {
+  offline = true;
+  await action();
+  await screen.findByText(/trying again/i);
+  offline = false;
+};
+
+test('an outage while one track ends does not stop the next one', async () => {
+  const { player } = await startSong1();
+  ready(player);
+  await outageDuring(() => fire(player, 'ended'));
+  expect(await screen.findByLabelText('Now playing: Song 2')).toBeTruthy();
+  ready(player);
+  expect(screen.queryByText(/loading|trying again/i)).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('a track chosen during an outage plays when the server is back, not the old one', async () => {
+  const { user, player } = await startSong1();
+  ready(player);
+  offline = true;
+  failAt(player, 42, 2);
+  await outageDuring(() => user.click(screen.getByRole('button', { name: 'Play Song 2' })));
+  expect(await screen.findByLabelText('Now playing: Song 2')).toBeTruthy();
+  await settle();
+  expect(player.src).toContain('/t2/play');
+});
+
+test('pressing play on the track being retried keeps trying', async () => {
+  const { user, player } = await startSong1();
+  ready(player);
+  offline = true;
+  failAt(player, 42, 2, true);
+  await outageDuring(() => user.click(screen.getByRole('button', { name: 'Play Song 1' })));
+  await waitFor(() => expect(player.src).toContain('ticket=2'));
+  ready(player);
+  expect(player.currentTime).toBe(42);
+  expect(player.autoplay).toBe(true); // It was paused when it broke, but play was pressed since.
+});
+
+test('when the chosen track cannot be had either, no old message stays once the first plays again', async () => {
+  const { user, player } = await startSong1();
+  ready(player);
+  offline = true;
+  failAt(player, 42, 2);
+  await user.click(screen.getByRole('button', { name: 'Play Song 2' }));
+  await screen.findByRole('alert'); // Song 2 was given up; Song 1 is tried again.
+  offline = false;
+  await waitFor(() => expect(player.src).toContain('/t1/play?ticket=2'));
+  ready(player);
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+});
+
+test('sound that runs out after the tries were given up is tried once more', async () => {
+  const { player } = await startSong1();
+  ready(player);
+  offline = true;
+  failAt(player, 42, 2);
+  await screen.findByRole('alert');
+  offline = false;
+  set(player, { currentTime: 600, ended: true });
+  fire(player, 'ended');
+  await waitFor(() => expect(player.src).toContain('ticket=2'));
+  ready(player);
+  expect(player.currentTime).toBe(42);
+});
+
+test('moving back while the connection is down is not undone', async () => {
+  const { player } = await startSong1();
+  ready(player);
+  await outageDuring(() => failAt(player, 42, 2));
+  player.currentTime = 20;
+  fire(player, 'seeking');
+  await waitFor(() => expect(player.src).toContain('ticket=2'));
+  ready(player);
+  expect(player.currentTime).toBe(20);
+});
+
+test('a failed upload stays on the screen when the next track starts', async () => {
+  const { user, player } = await startSong1();
+  failWith = { method: 'POST', status: 413, message: 'File too large' };
+  await user.upload(screen.getByLabelText('Upload audio'), new File(['x'], 'big.wav', { type: 'audio/wav' }));
+  await screen.findByText(/File too large/);
+  ready(player);
+  fire(player, 'ended');
+  await screen.findByLabelText('Now playing: Song 2');
+  ready(player);
+  expect(screen.getByText(/File too large/)).toBeTruthy();
+});
+
+test('a link the server refuses is not asked for again', async () => {
+  tracks = [song(1)];
+  const user = open();
+  failWith = { method: 'GET', status: 404, message: 'The sound is missing', path: '/link' };
+  await user.click(await screen.findByRole('button', { name: 'Play Song 1' }));
+  expect((await screen.findByRole('alert')).textContent).toMatch(/sound is missing/);
+  await settle();
+  expect(linksAsked('t1')).toBe(1);
+  expect(screen.queryByText(/loading/i)).toBeNull();
+});
+
+test.each(['signing out', 'deleting the track', 'choosing another track'])('%s ends the tries', async (way) => {
+  vi.stubGlobal('confirm', () => true);
+  const { user, player } = await startSong1();
+  ready(player);
+  offline = true;
+  failAt(player, 42, 2);
+  await screen.findByText(/trying again/i);
+  const name = { 'signing out': 'Sign out', 'deleting the track': 'Delete Song 1' }[way] ?? 'Play Song 2';
+  await user.click(screen.getByRole('button', { name }));
+  if (way === 'deleting the track') await waitFor(() => expect(screen.queryByText('Song 1')).toBeNull());
+  const asked = linksAsked('t1');
+  offline = false;
+  await settle();
+  expect(linksAsked('t1')).toBe(asked);
+});
