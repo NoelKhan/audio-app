@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Play, SkipBack, SkipForward, Trash2, Upload } from 'lucide-react';
+import { Pencil, Play, SkipBack, SkipForward, Trash2, Upload } from 'lucide-react';
+import EditTrack from '@/components/EditTrack';
 import { readDuration } from '@/lib/duration';
 import { audioService, type AudioFile } from '@/services/audio.service';
 
@@ -16,6 +17,7 @@ export default function Library() {
   const [attempt, setAttempt] = useState(0);
   const [playing, setPlaying] = useState<{ track: AudioFile; url: string } | null>(null);
   const [loadingTrack, setLoadingTrack] = useState<AudioFile | null>(null);
+  const [editing, setEditing] = useState<AudioFile | null>(null);
   const [uploading, setUploading] = useState('');
   const [error, setError] = useState('');
   const mounted = useRef(false);
@@ -105,6 +107,9 @@ export default function Library() {
     }
   };
 
+  // The player and the loading line show a track's present name, even if it was changed after they started.
+  const nameOf = (track: AudioFile): string => (tracks?.find((t) => t._id === track._id) ?? track).title;
+
   const canUpload = tracks !== null && !uploading;
 
   return (
@@ -137,7 +142,7 @@ export default function Library() {
       </label>
       <div role="status" className="min-h-6 text-sm text-gray-300">
         {uploading && <p>{uploading}</p>}
-        {loadingTrack && <p>Loading {loadingTrack.title}…</p>}
+        {loadingTrack && <p>Loading {nameOf(loadingTrack)}…</p>}
       </div>
       {error && (
         <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300">
@@ -181,6 +186,13 @@ export default function Library() {
             </div>
             <span className="text-sm text-gray-400">{clock(track.duration)}</span>
             <button
+              onClick={() => setEditing(track)}
+              aria-label={`Edit ${track.title}`}
+              className="rounded p-2 text-gray-400 hover:text-purple-400"
+            >
+              <Pencil size={18} aria-hidden />
+            </button>
+            <button
               onClick={() => void remove(track)}
               aria-label={`Delete ${track.title}`}
               className="rounded p-2 text-gray-400 hover:text-red-400"
@@ -191,10 +203,21 @@ export default function Library() {
         ))}
       </ul>
 
+      {editing && (
+        <EditTrack
+          track={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(saved) => {
+            setTracks((list) => list?.map((t) => (t._id === saved._id ? saved : t)) ?? null);
+            setEditing(null);
+          }}
+        />
+      )}
+
       {playing && (
         <section className="fixed inset-x-0 bottom-0 border-t border-gray-700 bg-gray-900 p-4">
           <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3">
-            <p className="w-full truncate text-sm">{playing.track.title}</p>
+            <p className="w-full truncate text-sm">{nameOf(playing.track)}</p>
             <button onClick={() => step(-1)} aria-label="Previous track" className="p-2 hover:text-purple-400">
               <SkipBack size={20} aria-hidden />
             </button>
@@ -202,11 +225,11 @@ export default function Library() {
               controls
               autoPlay
               src={playing.url}
-              aria-label={`Now playing: ${playing.track.title}`}
+              aria-label={`Now playing: ${nameOf(playing.track)}`}
               onEnded={() => {
                 if (!loadingTrack) step(1); // Otherwise the track already asked for comes next.
               }}
-              onError={() => setError(`This browser cannot play “${playing.track.title}”.`)}
+              onError={() => setError(`This browser cannot play “${nameOf(playing.track)}”.`)}
               className="min-w-0 flex-1"
             />
             <button onClick={() => step(1)} aria-label="Next track" className="p-2 hover:text-purple-400">

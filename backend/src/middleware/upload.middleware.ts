@@ -8,37 +8,33 @@ import multer from 'multer';
 import { maxFileSize, uploadDir } from '../config/env';
 import { HttpError } from '../http';
 
-interface Format {
-  mimeType: string;
-  extension: string;
-}
+export const WRONG_TYPE = 'Only MP3, WAV, OGG, M4A and FLAC files can be uploaded';
 
-// Browsers name the same format differently; each name maps to the one we store.
-const FORMATS: Record<string, Format> = {
-  'audio/mpeg': { mimeType: 'audio/mpeg', extension: '.mp3' },
-  'audio/mp3': { mimeType: 'audio/mpeg', extension: '.mp3' },
-  'audio/wav': { mimeType: 'audio/wav', extension: '.wav' },
-  'audio/wave': { mimeType: 'audio/wav', extension: '.wav' },
-  'audio/x-wav': { mimeType: 'audio/wav', extension: '.wav' },
-  'audio/vnd.wave': { mimeType: 'audio/wav', extension: '.wav' },
-  'audio/ogg': { mimeType: 'audio/ogg', extension: '.ogg' },
-  'application/ogg': { mimeType: 'audio/ogg', extension: '.ogg' },
-  'audio/mp4': { mimeType: 'audio/mp4', extension: '.m4a' },
-  'audio/x-m4a': { mimeType: 'audio/mp4', extension: '.m4a' },
-  'audio/flac': { mimeType: 'audio/flac', extension: '.flac' },
-  'audio/x-flac': { mimeType: 'audio/flac', extension: '.flac' },
-};
+// Browsers name the same format differently.
+const TYPES = new Set([
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/wav',
+  'audio/wave',
+  'audio/x-wav',
+  'audio/vnd.wave',
+  'audio/ogg',
+  'application/ogg',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/flac',
+  'audio/x-flac',
+]);
+const EXTENSIONS = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.flac']);
 
-/** A browser that does not know a file's type sends a general one; only then does the file's name decide. */
-const formatOf = (file: Express.Multer.File): Format | undefined => {
-  if (file.mimetype === 'application/octet-stream') {
-    const extension = path.extname(file.originalname).toLowerCase();
-    return Object.values(FORMATS).find((f) => f.extension === extension);
-  }
-  return Object.hasOwn(FORMATS, file.mimetype) ? FORMATS[file.mimetype] : undefined;
-};
-
-export const storedMimeType = (file: Express.Multer.File): string => formatOf(file)!.mimeType;
+/**
+ * Turns away what does not even claim to be audio, before it is stored. A browser that does not know a file's type
+ * sends a general one; only then does the file's name count. What the file really is gets checked once it is here.
+ */
+const claimsToBeAudio = (file: Express.Multer.File): boolean =>
+  file.mimetype === 'application/octet-stream'
+    ? EXTENSIONS.has(path.extname(file.originalname).toLowerCase())
+    : TYPES.has(file.mimetype);
 
 const upload = multer({
   defParamCharset: 'utf8',
@@ -47,13 +43,13 @@ const upload = multer({
       const dir = uploadDir();
       fs.mkdir(dir, { recursive: true }, (err) => cb(err, dir));
     },
-    filename: (_req, file, cb) => cb(null, `${randomUUID()}${formatOf(file)!.extension}`),
+    filename: (_req, _file, cb) => cb(null, randomUUID()),
   }),
   fileFilter: (_req, file, cb) => {
-    if (formatOf(file)) {
+    if (claimsToBeAudio(file)) {
       cb(null, true);
     } else {
-      cb(new HttpError(400, 'Only MP3, WAV, OGG, M4A and FLAC files can be uploaded'));
+      cb(new HttpError(400, WRONG_TYPE));
     }
   },
   // Text fields are held in memory, so they are limited too. A name like tags[4000000000] would build a list that long.

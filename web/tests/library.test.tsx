@@ -13,7 +13,15 @@ HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
   this.open = true;
 };
 
-type Track = { _id: string; title: string; artist?: string; duration: number; mimeType: string };
+type Track = {
+  _id: string;
+  title: string;
+  artist?: string;
+  album?: string;
+  genre?: string;
+  duration: number;
+  mimeType: string;
+};
 const song = (n: number): Track => ({
   _id: `t${n}`,
   title: `Song ${n}`,
@@ -24,7 +32,7 @@ const song = (n: number): Track => ({
 
 /** A stand-in for the server that keeps its own list, so the page must really call it. */
 let tracks: Track[];
-let calls: { method: string; path: string; auth: string | null; body: unknown }[];
+let calls: { method: string; path: string; auth: string | null; body: unknown; keepalive?: boolean }[];
 /** When set, matching calls wait until it is released. */
 let hold: { match: (method: string, path: string) => boolean; until: Promise<void> } | null;
 let failWith: { method: string; status: number; message: string } | null;
@@ -42,7 +50,7 @@ beforeEach(() => {
     const path = new URL(url).pathname;
     const method = init.method ?? 'GET';
     const auth = new Headers(init.headers).get('Authorization');
-    calls.push({ method, path, auth, body: init.body });
+    calls.push({ method, path, auth, body: init.body, keepalive: init.keepalive });
     if (hold?.match(method, path)) await hold.until;
     init.signal?.throwIfAborted(); // As the real fetch does.
     const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
@@ -56,6 +64,12 @@ beforeEach(() => {
     if (method === 'DELETE') {
       tracks = tracks.filter((t) => !path.endsWith(t._id));
       return json(200, {});
+    }
+    if (path === '/api/auth/logout') return json(200, {});
+    if (method === 'PUT') {
+      const track = { ...tracks.find((t) => path.endsWith(t._id))!, ...JSON.parse(String(init.body)) };
+      tracks = tracks.map((t) => (t._id === track._id ? track : t));
+      return json(200, { data: track });
     }
     if (method === 'POST') {
       const form = init.body as FormData;
@@ -416,4 +430,86 @@ test('a refusal of an old login leaves a newer one alone', async () => {
   await release();
   await settle();
   expect(localStorage.getItem('token')).toBe('newer');
+});
+
+test('signing out cancels the login on the server too', async () => {
+  const user = open();
+  await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+  // keepalive lets the request finish even when the tab is closed straight after.
+  expect(calls.find((c) => c.path === '/api/auth/logout')).toMatchObject({
+    method: 'POST',
+    auth: 'Bearer tok',
+    keepalive: true,
+  });
+  expect(localStorage.getItem('token')).toBeNull();
+});
+
+test('signing out works at once even when the server never answers', async () => {
+  hold = { match: (_m, path) => path === '/api/auth/logout', until: new Promise(() => {}) };
+  const user = open();
+  await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy();
+  expect(localStorage.getItem('token')).toBeNull();
+});
+
+const startEditing = async () => {
+  tracks = [{ ...song(1), album: 'First', genre: 'House' }, song(2)];
+  const user = open();
+  await user.click(await screen.findByRole('button', { name: 'Edit Song 1' }));
+  return user;
+};
+const retype = async (user: ReturnType<typeof userEvent.setup>, label: string, value: string) => {
+  await user.clear(screen.getByLabelText(label));
+  if (value) await user.type(screen.getByLabelText(label), value);
+};
+
+test("a track's details can be changed", async () => {
+  const user = await startEditing();
+  expect(screen.getByLabelText<HTMLInputElement>('Album').value).toBe('First');
+  await retype(user, 'Title', '  Night drive ');
+  await retype(user, 'Artist', '');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Night drive')).toBeTruthy();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  const sent = calls.find((c) => c.method === 'PUT')!;
+  expect(sent.path).toBe('/api/audio/t1');
+  expect(JSON.parse(String(sent.body))).toEqual({ title: 'Night drive', artist: '', album: 'First', genre: 'House' });
+  expect(screen.getByText('Song 2')).toBeTruthy();
+});
+
+test('renaming the track that is playing renames it in the player, without stopping it', async () => {
+  tracks = [song(1)];
+  const user = open();
+  await user.click(await screen.findByRole('button', { name: 'Play Song 1' }));
+  const player = await screen.findByLabelText('Now playing: Song 1');
+  await user.click(screen.getByRole('button', { name: 'Edit Song 1' }));
+  await retype(user, 'Title', 'Renamed');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByLabelText('Now playing: Renamed')).toBe(player);
+});
+
+test('a title of only spaces is not sent', async () => {
+  const user = await startEditing();
+  await retype(user, 'Title', '   ');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect((await screen.findByRole('alert')).textContent).toMatch(/title/i);
+  expect(calls.some((c) => c.method === 'PUT')).toBe(false);
+});
+
+test("a refused change shows the server's reason and keeps what was typed", async () => {
+  const user = await startEditing();
+  failWith = { method: 'PUT', status: 400, message: 'That title is not allowed' };
+  await retype(user, 'Title', 'Kept');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('That title is not allowed')).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>('Title').value).toBe('Kept');
+});
+
+test('cancelling an edit changes nothing', async () => {
+  const user = await startEditing();
+  await retype(user, 'Title', 'Never saved');
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByText('Song 1')).toBeTruthy();
+  expect(calls.some((c) => c.method === 'PUT')).toBe(false);
 });

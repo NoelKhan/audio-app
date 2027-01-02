@@ -42,12 +42,13 @@ tests use a real, throwaway MongoDB, which the first run downloads.
 
 - No mixer, effects, recording, synthesiser, playlist or settings screens. The old ones were mock-ups; they are kept, unbuilt,
   in `web/_mockups/`.
-- Track details cannot be edited in the web app, though the server allows it.
+- The web app edits a track's title, artist, album and genre. Its tempo, key and tags can only be changed through the server.
 - A track is downloaded whole before it plays, so long files start slowly.
-- The server trusts the file type the browser reports, or the file's extension when the browser does not know the type; it does
-  not inspect the file.
-- No password reset, and signing out does not cancel a login on the server (it lasts 7 days). Add these before putting it on the
-  internet.
+- The server checks only the start of an uploaded file, enough to tell a song from a web page or a program. A damaged file, or an
+  M4A that holds a video, is still accepted.
+- No password reset. Add one before putting it on the internet.
+- Signing out cancels that login on the server. If the server cannot be reached at that moment, the login is only removed from the
+  browser and would work elsewhere until it runs out, at most 7 days after signing in. There is no "sign out everywhere".
 - The sign-in limits are kept in memory: restarting the server clears them, and several servers would each count separately. They
   slow down one network address, not an attacker with many. Behind a proxy, set `TRUST_PROXY`, or all visitors share one limit.
 - The storage limit counts audio, not text such as titles, projects and playlists.

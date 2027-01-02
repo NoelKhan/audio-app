@@ -32,7 +32,7 @@ export interface LoginData {
 
 export const authService = {
   async register(data: RegisterData, signal?: AbortSignal): Promise<User> {
-    const response = await apiClient.post<AuthResponse>('/api/auth/register', data, signal);
+    const response = await apiClient.post<AuthResponse>('/api/auth/register', data, { signal });
     if (response.data.token) {
       setToken(response.data.token);
     }
@@ -46,7 +46,7 @@ export const authService = {
   },
 
   async login(data: LoginData, signal?: AbortSignal): Promise<User> {
-    const response = await apiClient.post<AuthResponse>('/api/auth/login', data, signal);
+    const response = await apiClient.post<AuthResponse>('/api/auth/login', data, { signal });
     if (response.data.token) {
       setToken(response.data.token);
     }
@@ -64,7 +64,10 @@ export const authService = {
     return response.data;
   },
 
+  /** Signs out here at once. The server is told too, but an answer is not needed: without one the login runs out by itself. */
   logout(): void {
+    // The request reads the saved login before it waits for anything, so this must come before removing it.
+    apiClient.post('/api/auth/logout', undefined, { keepalive: true }).catch(() => undefined);
     removeToken();
   },
 };

@@ -4,7 +4,7 @@ import type { AddressInfo } from 'net';
 import net from 'net';
 import path from 'path';
 
-import { setupApp, signUp, upload } from './helpers';
+import { setupApp, signUp, upload, wav } from './helpers';
 
 // Bigger than the system's own buffers, so a reader that stops really does hold the download up.
 const SIZE = 20_000_000;
@@ -43,7 +43,7 @@ const stream = (id: string, auth: string) =>
 
 const bigTrack = async (auth: string) => {
   const before = ctx.storedFiles();
-  const id: string = (await upload(ctx.app, auth, {}, { data: Buffer.alloc(SIZE) })).body.data._id;
+  const id: string = (await upload(ctx.app, auth, {}, { data: wav((SIZE - 44) / 2) })).body.data._id;
   const name = ctx.storedFiles().find((f) => !before.includes(f))!;
   return { id, file: path.join(ctx.uploadDir, name) };
 };

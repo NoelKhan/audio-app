@@ -3,7 +3,7 @@ import path from 'path';
 
 import request from 'supertest';
 
-import { setupApp, signUp, upload, wav } from './helpers';
+import { id3, SAMPLES, setupApp, signUp, upload, wav } from './helpers';
 
 const ctx = setupApp('audio');
 
@@ -91,9 +91,14 @@ test.each([
   ['song.ogg', 'audio/ogg'],
   ['song.m4a', 'audio/mp4'],
   ['LOUD.FLAC', 'audio/flac'],
-])('%s sent without a known type is stored as %s', async (filename, stored) => {
+] as const)('%s sent without a known type is stored as %s', async (filename, stored) => {
   const a = await signUp(ctx.app);
-  const res = await upload(ctx.app, a.auth, {}, { filename, contentType: 'application/octet-stream' });
+  const res = await upload(
+    ctx.app,
+    a.auth,
+    {},
+    { data: SAMPLES[stored], filename, contentType: 'application/octet-stream' }
+  );
   expect(res.status).toBe(201);
   expect(res.body.data.mimeType).toBe(stored);
 });
@@ -116,17 +121,55 @@ test.each([
   ['audio/x-flac', 'audio/flac'],
   ['audio/x-m4a', 'audio/mp4'],
   ['application/ogg', 'audio/ogg'], // Firefox's name for it
-])('a file sent as %s is stored as %s', async (sent, stored) => {
+] as const)('a file sent as %s is stored as %s', async (sent, stored) => {
   const a = await signUp(ctx.app);
-  const res = await upload(ctx.app, a.auth, {}, { contentType: sent });
+  const res = await upload(ctx.app, a.auth, {}, { data: SAMPLES[stored], contentType: sent });
   expect(res.status).toBe(201);
   expect(res.body.data.mimeType).toBe(stored);
 });
 
-test('the stored name does not take its extension from the uploaded name', async () => {
+test('a file with the wrong name is stored as what it really is', async () => {
+  const a = await signUp(ctx.app);
+  const file = { data: SAMPLES['audio/mpeg'], filename: 'really-an-mp3.wav', contentType: 'audio/wav' };
+  const res = await upload(ctx.app, a.auth, {}, file);
+  expect(res.status).toBe(201);
+  const sound = await request(ctx.app).get(`/api/audio/${res.body.data._id}/stream`).set('Authorization', a.auth);
+  expect(sound.headers['content-type']).toBe('audio/mpeg');
+});
+
+test.each([
+  ['an MP3 behind a large cover picture', Buffer.concat([id3(100_000), SAMPLES['audio/mpeg']]), 'audio/mpeg'],
+  ['an MP3 behind two tags', Buffer.concat([id3(50), id3(50), SAMPLES['audio/mpeg']]), 'audio/mpeg'],
+  ['an MP3 cut from the middle of a longer one', SAMPLES['audio/mpeg'].subarray(200), 'audio/mpeg'],
+  ['an MP3 that starts with padding', Buffer.concat([Buffer.alloc(3000), SAMPLES['audio/mpeg']]), 'audio/mpeg'],
+  ['a FLAC behind a tag', Buffer.concat([id3(50), SAMPLES['audio/flac']]), 'audio/flac'],
+])('%s is recognised', async (_name, data, stored) => {
+  const a = await signUp(ctx.app);
+  const res = await upload(ctx.app, a.auth, {}, { data, contentType: 'audio/mpeg' });
+  expect(res.status).toBe(201);
+  expect(res.body.data.mimeType).toBe(stored);
+});
+
+test.each([
+  ['a web page', Buffer.from('<!doctype html><script>alert(1)</script>')],
+  ['a program', Buffer.concat([Buffer.from('MZ'), Buffer.alloc(500)])],
+  ['an empty file', Buffer.alloc(0)],
+  ['a tag with nothing behind it', id3(100)],
+  ['a tag that claims more than the file holds', id3(1000).subarray(0, 200)],
+  ['a RIFF file that is a picture', Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBPVP8 '), Buffer.alloc(100)])],
+  ['a stray byte pair that only looks like an MP3', Buffer.from([0xff, 0xfb, 0x90, 0, ...Array(900).fill(1)])],
+])('%s called a song is refused and leaves nothing on disk', async (_name, data) => {
+  const a = await signUp(ctx.app);
+  const before = ctx.storedFiles();
+  const res = await upload(ctx.app, a.auth, {}, { data, filename: 'song.mp3', contentType: 'audio/mpeg' });
+  expect(res.status).toBe(400);
+  expect(ctx.storedFiles()).toEqual(before);
+});
+
+test('the stored name takes nothing from the uploaded name', async () => {
   const a = await signUp(ctx.app);
   const res = await upload(ctx.app, a.auth, {}, { filename: 'page.html' });
-  expect(res.body.data.fileName).toMatch(/\.wav$/);
+  expect(res.body.data.fileName).toMatch(/^[0-9a-f-]{36}$/);
 });
 
 test.each([

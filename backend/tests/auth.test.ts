@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import request from 'supertest';
 
 import { setupApp, signUp } from './helpers';
@@ -96,4 +97,50 @@ test.each([
     .send({ username: 'hostile', email, password: 'correct-horse' });
   expect(res.status).toBe(400);
   expect(Date.now() - started).toBeLessThan(1000);
+});
+
+const signOut = (auth: string) => request(ctx.app).post('/api/auth/logout').set('Authorization', auth);
+const me = async (auth: string) => (await request(ctx.app).get('/api/auth/me').set('Authorization', auth)).status;
+
+test('signing out cancels that login, and only that one', async () => {
+  const u = await signUp(ctx.app);
+  const again = await request(ctx.app).post('/api/auth/login').send({ email: u.email, password: u.password });
+  const other = `Bearer ${again.body.data.token}`;
+  expect((await signOut(u.auth)).status).toBe(200);
+  expect(await me(u.auth)).toBe(401);
+  expect((await request(ctx.app).get('/api/audio').set('Authorization', u.auth)).status).toBe(401);
+  expect(await me(other)).toBe(200);
+});
+
+test('someone who signed out can sign in again', async () => {
+  const u = await signUp(ctx.app);
+  await signOut(u.auth);
+  const again = await request(ctx.app).post('/api/auth/login').send({ email: u.email, password: u.password });
+  expect(await me(`Bearer ${again.body.data.token}`)).toBe(200);
+});
+
+test('signing out twice at once works; signing out without a login is refused', async () => {
+  const u = await signUp(ctx.app);
+  const both = await Promise.all([signOut(u.auth), signOut(u.auth)]);
+  expect(both.every((r) => r.status === 200 || r.status === 401)).toBe(true);
+  expect(await me(u.auth)).toBe(401);
+  expect((await request(ctx.app).post('/api/auth/logout')).status).toBe(401);
+});
+
+test('a cancelled login is remembered only until it would have run out', async () => {
+  const u = await signUp(ctx.app);
+  await signOut(u.auth);
+  const { exp, jti } = jwt.decode(u.auth.slice(7)) as jwt.JwtPayload;
+  const kept = await mongoose.connection.collection('endedlogins').findOne({ _id: jti as never });
+  expect(kept?.expiresAt).toEqual(new Date(exp! * 1000));
+  const indexes = await mongoose.connection.collection('endedlogins').indexes();
+  expect(indexes.find((i) => i.key.expiresAt)?.expireAfterSeconds).toBe(0);
+});
+
+test('a login that could not be cancelled is refused', async () => {
+  const u = await signUp(ctx.app);
+  const unnamed = jwt.sign({ id: u.id }, process.env.JWT_SECRET!, { expiresIn: '7d' });
+  const endless = jwt.sign({ id: u.id }, process.env.JWT_SECRET!, { jwtid: 'x' });
+  expect(await me(`Bearer ${unnamed}`)).toBe(401);
+  expect(await me(`Bearer ${endless}`)).toBe(401);
 });

@@ -23,6 +23,7 @@ The server refuses to start without a `JWT_SECRET` of at least 32 characters or 
 
 - `POST /api/auth/register` - Register new user
 - `POST /api/auth/login` - Login user
+- `POST /api/auth/logout` - Cancel the login used for this request; other devices stay signed in (protected)
 - `GET /api/auth/me` - Get current user (protected)
 
 ### Audio Files
@@ -83,10 +84,17 @@ The server refuses to start without a `JWT_SECRET` of at least 32 characters or 
 - tracks (embedded with effects, notes)
 - masterVolume
 
+### EndedLogin
+
+- the id of a login cancelled by signing out, kept until that login would have run out
+
 ## Who can see what
 
 Every record belongs to one user, and only that user can read, change or delete it. Playlists and projects accept only the
 user's own tracks. Uploaded files are never served without a login.
+
+A login lasts 7 days or until its owner signs out. Logins made by versions without sign-out on the server are refused, so those users
+sign in once more.
 
 The web app uses only the sign-in and audio endpoints. The playlist and project endpoints have access tests, but no screen
 uses them yet.

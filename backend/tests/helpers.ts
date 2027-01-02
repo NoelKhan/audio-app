@@ -73,6 +73,28 @@ export const wav = (samples = 800): Buffer => {
   return b;
 };
 
+/** Three silent 128 kbit/s MP3 frames. */
+const mp3 = (): Buffer => {
+  const frame = Buffer.alloc(417);
+  frame.writeUInt32BE(0xfffb9000, 0);
+  return Buffer.concat([frame, frame, frame]);
+};
+
+/** An ID3 tag, as music shops put in front of the sound, holding this many bytes. */
+export const id3 = (bytes: number): Buffer => {
+  const size = [21, 14, 7, 0].map((shift) => (bytes >> shift) & 0x7f);
+  return Buffer.concat([Buffer.from([0x49, 0x44, 0x33, 4, 0, 0, ...size]), Buffer.alloc(bytes, 'x')]);
+};
+
+/** The start of a file in each format, which is all the server looks at. */
+export const SAMPLES = {
+  'audio/mpeg': mp3(),
+  'audio/wav': wav(),
+  'audio/ogg': Buffer.concat([Buffer.from('OggS'), Buffer.alloc(60)]),
+  'audio/mp4': Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypM4A '), Buffer.alloc(60)]),
+  'audio/flac': Buffer.concat([Buffer.from('fLaC'), Buffer.alloc(60)]),
+};
+
 export const upload = (
   app: Application,
   auth: string,

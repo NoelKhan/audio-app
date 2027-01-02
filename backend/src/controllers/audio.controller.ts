@@ -1,11 +1,12 @@
 import fs from 'fs/promises';
 import path from 'path';
 
+import { audioTypeOf } from '../audioType';
 import { downloadStallMs, maxStoragePerUser, uploadDir } from '../config/env';
 import { handle, HttpError, idParam, pick } from '../http';
 import type { AuthRequest } from '../middleware/auth.middleware';
 import { inTurn, notEnoughRoom } from '../middleware/limits.middleware';
-import { storedMimeType } from '../middleware/upload.middleware';
+import { WRONG_TYPE } from '../middleware/upload.middleware';
 import AudioFile, { storageUsed } from '../models/AudioFile.model';
 import type { IAudioFile } from '../models/AudioFile.model';
 import Playlist from '../models/Playlist.model';
@@ -57,6 +58,10 @@ export const uploadAudioFile = handle(async (req, res) => {
   }
   const userId = req.user!._id;
   try {
+    const mimeType = await audioTypeOf(file.path);
+    if (!mimeType) {
+      throw new HttpError(400, WRONG_TYPE);
+    }
     const details = {
       ...pick(req.body, ['artist', 'album', 'genre', 'key']),
       userId,
@@ -66,7 +71,7 @@ export const uploadAudioFile = handle(async (req, res) => {
       tags: parseTags(req.body.tags),
       fileName: file.filename,
       fileSize: file.size,
-      mimeType: storedMimeType(file),
+      mimeType,
     };
     const track = await inTurn(userId.toString(), async () => {
       if ((await storageUsed(userId)) + file.size > maxStoragePerUser()) {
