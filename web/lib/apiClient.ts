@@ -7,6 +7,16 @@ export const getToken = (): string | null => (typeof window === 'undefined' ? nu
 export const setToken = (token: string): void => localStorage.setItem('token', token);
 export const removeToken = (): void => localStorage.removeItem('token');
 
+/** mayPass: the same request may well work a little later, as when the server is restarting. */
+export class RequestError extends Error {
+  constructor(
+    message: string,
+    readonly mayPass: boolean
+  ) {
+    super(message);
+  }
+}
+
 /** keepalive lets a request finish after its page has closed. */
 interface Options {
   signal?: AbortSignal;
@@ -32,7 +42,7 @@ const request = async (method: string, path: string, body?: unknown, options: Op
       body: isForm ? body : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new Error('Cannot reach the server. Is it running?');
+    throw new RequestError('Cannot reach the server. Is it running?', true);
   }
   if (response.ok) return response;
 
@@ -42,7 +52,8 @@ const request = async (method: string, path: string, body?: unknown, options: Op
     window.dispatchEvent(new Event(LOGIN_EXPIRED));
   }
   const error = await response.json().catch(() => null);
-  throw new Error(error?.message || `The server answered with an error (${response.status})`);
+  const message = error?.message || `The server answered with an error (${response.status})`;
+  throw new RequestError(message, response.status >= 500);
 };
 
 export const apiClient = {

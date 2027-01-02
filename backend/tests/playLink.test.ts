@@ -38,6 +38,7 @@ test('a play link works without the login, whole or in part', async () => {
   const whole = await get(url).buffer(true).responseType('blob');
   expect(whole.status).toBe(200);
   expect(whole.headers['content-type']).toBe('audio/wav');
+  expect(whole.headers['cache-control']).toBe('private, no-store'); // Or it could still be played after signing out.
   expect(Buffer.compare(whole.body, wav())).toBe(0);
   const part = await get(url).set('Range', 'bytes=8-11').responseType('blob');
   expect(part.status).toBe(206);

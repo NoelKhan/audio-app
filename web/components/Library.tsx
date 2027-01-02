@@ -3,50 +3,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pencil, Play, SkipBack, SkipForward, Trash2, Upload } from 'lucide-react';
 import EditTrack from '@/components/EditTrack';
+import { usePlayer } from '@/components/usePlayer';
 import { readDuration } from '@/lib/duration';
+import { messageOf } from '@/lib/messageOf';
 import { audioService, type AudioFile } from '@/services/audio.service';
-
-const messageOf = (err: unknown): string => (err instanceof Error ? err.message : 'Something went wrong');
 
 const clock = (seconds: number): string =>
   seconds ? `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}` : '–';
-
-/** from and paused are set when a sound that stopped is picked up again. */
-type Playing = { track: AudioFile; url: string; from?: number; paused?: boolean };
-
-// What a media element's error code says.
-const CONNECTION_LOST = 2;
-const LINK_REFUSED_OR_UNKNOWN_FORMAT = 4;
-
-/** A player that has left the page would go on downloading, so it is emptied. */
-const emptyWhenRemoved = (player: HTMLAudioElement | null) => () =>
-  queueMicrotask(() => {
-    if (!player || player.isConnected) return;
-    player.removeAttribute('src');
-    player.load();
-  });
 
 export default function Library() {
   const [tracks, setTracks] = useState<AudioFile[] | null>(null);
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const [playing, setPlaying] = useState<Playing | null>(null);
-  const [loadingTrack, setLoadingTrack] = useState<AudioFile | null>(null);
   const [editing, setEditing] = useState<AudioFile | null>(null);
   const [uploading, setUploading] = useState('');
   const [error, setError] = useState('');
   const mounted = useRef(false);
-  /** The track asked for last; a new object for every request, so an older answer never matches. */
-  const wanted = useRef<{ id: string } | null>(null);
-  /** The link that has given the player some sound, so it was a good one. */
-  const worked = useRef('');
-
-  // Signing out removes this page: nothing may be sent or kept after that.
+  // Signing out removes this page: nothing may be sent after that.
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      wanted.current = null;
     };
   }, []);
 
@@ -61,41 +38,20 @@ export default function Library() {
     };
   }, [attempt]);
 
-  const play = async (track: AudioFile, resume: Pick<Playing, 'from' | 'paused'> = {}) => {
-    const request = { id: track._id };
-    wanted.current = request;
-    setError('');
-    setLoadingTrack(track);
-    try {
-      const url = await audioService.getLink(track._id);
-      if (wanted.current === request) setPlaying({ track, url, ...resume });
-    } catch (err) {
-      if (wanted.current === request) setError(messageOf(err));
-    } finally {
-      if (wanted.current === request) setLoadingTrack(null);
-    }
-  };
+  // The player and the loading line show a track's present name, even if it was changed after they started.
+  const nameOf = (track: AudioFile): string => (tracks?.find((t) => t._id === track._id) ?? track).title;
 
-  /** A link runs out and a connection can drop, so a sound that was playing is asked for again, once for each place. */
-  const recover = (player: HTMLAudioElement, now: Playing) => {
-    if (loadingTrack) return; // Another sound is on its way.
-    const { currentTime: from, paused } = player;
-    const code = player.error?.code;
-    const mayWorkAgain = code === CONNECTION_LOST || code === LINK_REFUSED_OR_UNKNOWN_FORMAT;
-    if (mayWorkAgain && worked.current === now.url && from !== now.from) {
-      void play(now.track, { from, paused });
-    } else if (code === CONNECTION_LOST) {
-      setError(`The connection was lost while playing “${nameOf(now.track)}”.`);
-    } else {
-      setError(`This browser cannot play “${nameOf(now.track)}”.`);
-    }
-  };
+  const { playing, loading, play, forget, playerProps } = usePlayer({
+    nameOf,
+    onMessage: setError,
+    onFinished: () => step(1),
+  });
 
   const step = (by: number) => {
-    const from = loadingTrack ?? playing?.track;
+    const from = loading ?? playing;
     const index = tracks?.findIndex((t) => t._id === from?._id) ?? -1;
     const next = index < 0 ? undefined : tracks?.[index + by];
-    if (next) void play(next);
+    if (next) play(next);
   };
 
   const upload = async (files: File[]) => {
@@ -125,18 +81,11 @@ export default function Library() {
     try {
       await audioService.delete(track._id);
       setTracks((list) => list?.filter((t) => t._id !== track._id) ?? null);
-      setPlaying((now) => (now?.track._id === track._id ? null : now));
-      if (wanted.current?.id === track._id) {
-        wanted.current = null;
-        setLoadingTrack(null);
-      }
+      forget(track._id);
     } catch (err) {
       setError(messageOf(err));
     }
   };
-
-  // The player and the loading line show a track's present name, even if it was changed after they started.
-  const nameOf = (track: AudioFile): string => (tracks?.find((t) => t._id === track._id) ?? track).title;
 
   const canUpload = tracks !== null && !uploading;
 
@@ -170,7 +119,7 @@ export default function Library() {
       </label>
       <div role="status" className="min-h-6 text-sm text-gray-300">
         {uploading && <p>{uploading}</p>}
-        {loadingTrack && <p>Loading {nameOf(loadingTrack)}…</p>}
+        {loading && <p>Loading {nameOf(loading)}…</p>}
       </div>
       {error && (
         <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300">
@@ -198,11 +147,11 @@ export default function Library() {
           <li
             key={track._id}
             className={`flex items-center gap-4 rounded-lg p-3 ${
-              track._id === playing?.track._id ? 'bg-purple-600/30' : 'bg-gray-800/50'
+              track._id === playing?._id ? 'bg-purple-600/30' : 'bg-gray-800/50'
             }`}
           >
             <button
-              onClick={() => void play(track)}
+              onClick={() => play(track)}
               aria-label={`Play ${track.title}`}
               className="rounded-full bg-purple-600 p-2 hover:bg-purple-700"
             >
@@ -244,25 +193,14 @@ export default function Library() {
       {playing && (
         <section className="fixed inset-x-0 bottom-0 border-t border-gray-700 bg-gray-900 p-4">
           <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3">
-            <p className="w-full truncate text-sm">{nameOf(playing.track)}</p>
+            <p className="w-full truncate text-sm">{nameOf(playing)}</p>
             <button onClick={() => step(-1)} aria-label="Previous track" className="p-2 hover:text-purple-400">
               <SkipBack size={20} aria-hidden />
             </button>
             <audio
-              ref={emptyWhenRemoved}
+              {...playerProps}
               controls
-              autoPlay={!playing.paused}
-              crossOrigin="anonymous"
-              src={playing.url}
-              aria-label={`Now playing: ${nameOf(playing.track)}`}
-              onEnded={() => {
-                if (!loadingTrack) step(1); // Otherwise the track already asked for comes next.
-              }}
-              onLoadedMetadata={(e) => {
-                worked.current = playing.url;
-                if (playing.from) e.currentTarget.currentTime = playing.from;
-              }}
-              onError={(e) => recover(e.currentTarget, playing)}
+              aria-label={`Now playing: ${nameOf(playing)}`}
               className="min-w-0 flex-1"
             />
             <button onClick={() => step(1)} aria-label="Next track" className="p-2 hover:text-purple-400">

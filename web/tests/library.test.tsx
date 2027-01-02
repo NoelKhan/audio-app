@@ -1,5 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import Home from '@/app/page';
 import { AuthProvider } from '@/contexts/AuthContext';
@@ -7,6 +8,9 @@ import { AuthProvider } from '@/contexts/AuthContext';
 // jsdom cannot decode sound, so only the length reader is replaced.
 const length = vi.hoisted(() => ({ read: async () => 61 }));
 vi.mock('@/lib/duration', () => ({ readDuration: () => length.read() }));
+
+// Short waits between tries, so the tests need not wait as a listener would.
+vi.mock('@/lib/retryWaits', () => ({ RETRY_WAITS: [20, 20, 20] }));
 
 // jsdom has no modal dialogs.
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
@@ -34,10 +38,12 @@ const song = (n: number): Track => ({
 let tracks: Track[];
 /** How many play links were given out; each is different. */
 let links: number;
+/** When set, asking for a link finds no server. */
+let offline: boolean;
 let calls: { method: string; path: string; auth: string | null; body: unknown; keepalive?: boolean }[];
 /** When set, matching calls wait until it is released. */
 let hold: { match: (method: string, path: string) => boolean; until: Promise<void> } | null;
-let failWith: { method: string; status: number; message: string } | null;
+let failWith: { method: string; status: number; message: string; path?: string } | null;
 
 beforeEach(() => {
   tracks = [];
@@ -47,18 +53,20 @@ beforeEach(() => {
   length.read = async () => 61;
   localStorage.clear();
   links = 0;
+  offline = false;
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const path = new URL(url).pathname;
     const method = init.method ?? 'GET';
     const auth = new Headers(init.headers).get('Authorization');
     calls.push({ method, path, auth, body: init.body, keepalive: init.keepalive });
     if (hold?.match(method, path)) await hold.until;
+    if (offline && path.endsWith('/link')) throw new TypeError('Failed to fetch');
     init.signal?.throwIfAborted(); // As the real fetch does.
     const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
     if (path === '/api/auth/login' || path === '/api/auth/register')
       return json(200, { data: { _id: 'u', username: 'sam', email: 's@example.com', token: 'tok' } });
     if (auth !== 'Bearer tok') return json(401, { message: 'Not authorized, no token' });
-    if (failWith?.method === method && path !== '/api/auth/me')
+    if (failWith?.method === method && path !== '/api/auth/me' && path.endsWith(failWith.path ?? ''))
       return json(failWith.status, { message: failWith.message });
     if (path === '/api/auth/me') return json(200, { data: { _id: 'u', username: 'sam', email: 's@example.com' } });
     if (path.endsWith('/link')) {
@@ -605,13 +613,14 @@ test('a sound that fails again at the same place is not asked for over and over'
 });
 
 test.each([
-  ['a format the browser does not know', 4, false],
-  ['broken sound', 3, true],
-])('%s is reported, not retried', async (_name, code, started) => {
+  // Browsers say 4 for anything that goes wrong before the first sound, so the message must not blame only the format.
+  ['a sound that never starts', 4, false, /Song 1.*could not be played.*connection.*format/i],
+  ['broken sound', 3, true, /cannot play.*Song 1/i],
+])('%s is reported, not retried', async (_name, code, started, message) => {
   const { player } = await startSong1();
   if (started) ready(player);
   failAt(player, started ? 42 : 0, code);
-  expect((await screen.findByRole('alert')).textContent).toMatch(/cannot play.*Song 1/i);
+  expect((await screen.findByRole('alert')).textContent).toMatch(message);
   await settle();
   expect(links).toBe(1);
 });
@@ -635,4 +644,183 @@ test('signing out stops the browser loading the sound', async () => {
   expect(player.hasAttribute('src')).toBe(false);
   expect(load).toHaveBeenCalled();
   load.mockRestore();
+});
+
+const fire = (player: HTMLMediaElement, name: string) => act(() => void player.dispatchEvent(new Event(name)));
+const set = (player: HTMLMediaElement, now: object) =>
+  Object.entries(now).forEach(([k, value]) =>
+    Object.defineProperty(player, k, { configurable: true, writable: true, value })
+  );
+
+test('a short outage is waited out, and playing goes on from where the old sound got to', async () => {
+  const { player } = await startSong1();
+  ready(player);
+  offline = true;
+  failAt(player, 42.5, 2);
+  // Firefox plays on from what it already has.
+  set(player, { currentTime: 43.25 });
+  fire(player, 'timeupdate');
+  await new Promise((r) => setTimeout(r, 30));
+  offline = false;
+  await waitFor(() => expect(player.src).toContain('ticket=2'));
+  player.currentTime = 0;
+  ready(player);
+  expect(player.currentTime).toBe(43.25);
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('a broken sound that jumps to its end does not count as finished', async () => {
+  const { player } = await startSong1();
+  ready(player);
+  offline = true;
+  failAt(player, 42, 2);
+  // What Firefox does once it has played all it had.
+  set(player, { currentTime: 600, ended: true, paused: true });
+  for (const name of ['timeupdate', 'pause', 'ended']) fire(player, name);
+  expect((await screen.findByRole('alert')).textContent).toMatch(/reach the server/i);
+  offline = false;
+  fire(player, 'ended');
+  await settle();
+  expect(screen.getByLabelText('Now playing: Song 1')).toBeTruthy();
+  expect(calls.some((c) => c.path.endsWith('/t2/link'))).toBe(false);
+});
+
+test.each(['the track', 'the player'])('after giving up, play on %s goes on from the same place', async (button) => {
+  const { user, player } = await startSong1();
+  ready(player);
+  offline = true;
+  failAt(player, 42, 2);
+  await screen.findByRole('alert');
+  offline = false;
+  if (button === 'the track') await user.click(screen.getByRole('button', { name: 'Play Song 1' }));
+  else fire(player, 'play');
+  await waitFor(() => expect(player.src).toContain('ticket=2'));
+  player.currentTime = 0;
+  ready(player);
+  expect(player.currentTime).toBe(42);
+  expect(player.autoplay).toBe(true);
+});
+
+test('playing another track after a resume starts it at the beginning', async () => {
+  const { user, player } = await startSong1();
+  ready(player);
+  failAt(player, 42, 2);
+  await waitFor(() => expect(player.src).toContain('ticket=2'));
+  ready(player);
+  await user.click(screen.getByRole('button', { name: 'Play Song 2' }));
+  await screen.findByLabelText('Now playing: Song 2');
+  player.currentTime = 0;
+  ready(player);
+  expect(player.currentTime).toBe(0);
+});
+
+test('a resumed sound whose new link also fails at once is a lost connection, not a wrong format', async () => {
+  const { player } = await startSong1();
+  ready(player);
+  failAt(player, 42, 2);
+  await waitFor(() => expect(player.src).toContain('ticket=2'));
+  failAt(player, 0, 4);
+  expect((await screen.findByRole('alert')).textContent).toMatch(/connection was lost.*Song 1/i);
+  await settle();
+  expect(links).toBe(2);
+});
+
+test('a resume leaves an unrelated message on the screen', async () => {
+  const { user, player } = await startSong1();
+  ready(player);
+  failWith = { method: 'POST', status: 413, message: 'File too large' };
+  await user.upload(screen.getByLabelText('Upload audio'), new File(['x'], 'big.wav', { type: 'audio/wav' }));
+  await screen.findByText(/File too large/);
+  failAt(player, 42, 2);
+  await waitFor(() => expect(player.src).toContain('ticket=2'));
+  expect(screen.getByText(/File too large/)).toBeTruthy();
+});
+
+test('a sound that broke while another was asked for goes on when the other cannot be played', async () => {
+  const { user, player } = await startSong1();
+  ready(player);
+  const release = holdCalls((_m, path) => path.endsWith('/t2/link'));
+  await user.click(screen.getByRole('button', { name: 'Play Song 2' }));
+  failAt(player, 42, 2);
+  failWith = { method: 'GET', status: 404, message: 'The sound is missing', path: '/t2/link' };
+  await release();
+  await screen.findByText(/sound is missing/);
+  await waitFor(() => expect(player.src).toContain('t1/play?ticket=2'));
+  player.currentTime = 0;
+  ready(player);
+  expect(player.currentTime).toBe(42);
+});
+
+test('pausing while a new link is awaited is respected, but not the pause a dead player makes itself', async () => {
+  const { player } = await startSong1();
+  ready(player);
+  const resumeWith = async (events: () => void) => {
+    const release = holdCalls((_m, path) => path.endsWith('/link'));
+    const before = player.src;
+    failAt(player, player.currentTime + 10, 2);
+    events();
+    await release();
+    await waitFor(() => expect(player.src).not.toBe(before));
+    ready(player);
+    return player.autoplay;
+  };
+  expect(await resumeWith(() => void fire(player, 'pause'))).toBe(true);
+  const pressed = () => {
+    player.currentTime += 1; // Still playing what it has, so a pause now is the listener's.
+    fire(player, 'timeupdate');
+    fire(player, 'pause');
+  };
+  expect(await resumeWith(pressed)).toBe(false);
+  // And play pressed again before the link is here.
+  const both = () => {
+    pressed();
+    fire(player, 'play');
+  };
+  expect(await resumeWith(both)).toBe(true);
+});
+
+test('the playing speed is kept when a sound is picked up again', async () => {
+  const { player } = await startSong1();
+  ready(player);
+  player.playbackRate = 1.5;
+  failAt(player, 42, 2);
+  await waitFor(() => expect(player.src).toContain('ticket=2'));
+  player.playbackRate = 1; // As the browser does for a new address.
+  ready(player);
+  expect(player.playbackRate).toBe(1.5);
+});
+
+test('a live player keeps its sound when the page draws again in strict mode', async () => {
+  tracks = [song(1)];
+  localStorage.setItem('token', 'tok');
+  const page = (
+    <StrictMode>
+      <AuthProvider>
+        <Home />
+      </AuthProvider>
+    </StrictMode>
+  );
+  const view = render(page);
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Play Song 1' }));
+  const player = (await screen.findByLabelText('Now playing: Song 1')) as HTMLAudioElement;
+  view.rerender(page);
+  await settle();
+  expect(player.src).toContain('/api/audio/t1/play');
+});
+
+test("play on a player that never started does not use another track's place", async () => {
+  const { user, player } = await startSong1();
+  ready(player);
+  const release = holdCalls((_m, path) => path.endsWith('/t2/link'));
+  await user.click(screen.getByRole('button', { name: 'Play Song 2' }));
+  failAt(player, 42, 2);
+  await release();
+  await screen.findByLabelText('Now playing: Song 2');
+  failAt(player, 0, 4);
+  await screen.findByRole('alert');
+  fire(player, 'play');
+  await settle();
+  player.currentTime = 0;
+  ready(player);
+  expect(player.currentTime).toBe(0);
 });

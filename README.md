@@ -45,6 +45,8 @@ tests use a real, throwaway MongoDB, which the first run downloads.
 - The web app edits a track's title, artist, album and genre. Its tempo, key and tags can only be changed through the server.
 - The player loads a track from a link that works without the login: for that track only, for 12 hours or until you sign out.
   The server leaves it out of its own log; a proxy in front may still write it down.
+- If the server cannot be reached, a sound that stopped is tried again for half a minute. After that, press play to go on from
+  the same place.
 - The server checks only the start of an uploaded file, enough to refuse a web page or a picture. A damaged file, an M4A that
   holds a video, or once in a while a font or program whose bytes look like an MP3 is still accepted.
 - No password reset. Add one before putting it on the internet.
