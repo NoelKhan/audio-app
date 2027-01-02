@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Dialog from '@/components/Dialog';
 import { audioService, type AudioFile, type TrackDetails } from '@/services/audio.service';
 
@@ -15,10 +15,13 @@ export default function EditTrack({
   track,
   onClose,
   onSaved,
+  onLateFailure,
 }: {
   track: AudioFile;
   onClose: () => void;
   onSaved: (track: AudioFile) => void;
+  /** The save failed after this form had been closed, so it cannot say so itself. */
+  onLateFailure: (message: string) => void;
 }) {
   const [details, setDetails] = useState<TrackDetails>({
     title: track.title,
@@ -28,6 +31,14 @@ export default function EditTrack({
   });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const open = useRef(false);
+
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -40,9 +51,15 @@ export default function EditTrack({
     setSaving(true);
     try {
       onSaved(await audioService.update(track._id, { ...details, title }));
+      if (open.current) onClose(); // Otherwise another track's form may be open by now.
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
-      setSaving(false);
+      const message = err instanceof Error ? err.message : 'Something went wrong';
+      if (open.current) {
+        setError(message);
+        setSaving(false);
+      } else {
+        onLateFailure(message);
+      }
     }
   };
 

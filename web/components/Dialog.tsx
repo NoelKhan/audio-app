@@ -13,12 +13,19 @@ export default function Dialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const opener = useRef<Element | null>(null);
 
   useEffect(() => {
     const dialog = ref.current;
-    if (!dialog || dialog.open) return;
-    dialog.showModal();
-    dialog.querySelector('input')?.focus();
+    opener.current ??= document.activeElement; // Kept from the first run: in development, effects run twice.
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector('input')?.focus();
+    }
+    // The dialog is removed without being closed, so the browser would leave the keyboard nowhere.
+    return () => {
+      if (opener.current instanceof HTMLElement) opener.current.focus();
+    };
   }, []);
 
   return (

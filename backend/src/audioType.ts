@@ -22,11 +22,29 @@ const mp3Frame = (b: Buffer, at: number): number => {
   return Math.floor(((version === 3 ? 144_000 : 72_000) * kbits) / (rate / slower)) + padding;
 };
 
-// Two bytes can look like a frame by chance, so a second frame must follow exactly where the first one ends.
+/** What frames of one song share: the MPEG version and the sample rate. */
+const kindOf = (b: Buffer, at: number): number => ((b[at + 1] & 0x18) << 8) | (b[at + 2] & 0x0c);
+
+// Bytes can look like a frame by chance, so three of one kind must follow each other exactly. A very short song may end
+// sooner, but never with fewer than two.
+const isMp3At = (b: Buffer, start: number): boolean => {
+  let at = start;
+  for (let frames = 0; frames < 3; frames += 1) {
+    if (frames >= 2 && at >= b.length) {
+      return true;
+    }
+    const length = mp3Frame(b, at);
+    if (!length || kindOf(b, at) !== kindOf(b, start)) {
+      return false;
+    }
+    at += length;
+  }
+  return true;
+};
+
 const hasMp3 = (b: Buffer): boolean => {
   for (let at = b.indexOf(0xff); at >= 0; at = b.indexOf(0xff, at + 1)) {
-    const length = mp3Frame(b, at);
-    if (length && mp3Frame(b, at + length)) {
+    if (isMp3At(b, at)) {
       return true;
     }
   }
@@ -42,9 +60,15 @@ const id3Size = (b: Buffer): number => {
   return 10 + footer + b.subarray(6, 10).reduce((size, n) => size * 128 + n, 0);
 };
 
+/** The size of the APE tag at the start, or 0. Its header is 32 bytes and holds the size of the rest. */
+const apeSize = (b: Buffer): number =>
+  b.length >= 32 && b.toString('latin1', 0, 8) === 'APETAGEX' ? 32 + b.readUInt32LE(12) : 0;
+
+const tagSize = (b: Buffer): number => id3Size(b) || apeSize(b);
+
 /**
  * What kind of audio a file really is, going by its first bytes and not its name. It looks at the start only, so it
- * tells a song from a web page or a program; it does not prove that the rest will play.
+ * tells a song from nearly anything else; it does not prove that the rest will play.
  */
 export const audioTypeOf = async (file: string): Promise<string | undefined> => {
   const handle = await fs.open(file);
@@ -56,12 +80,12 @@ export const audioTypeOf = async (file: string): Promise<string | undefined> => 
     let from = 0;
     let b = await read(0);
     // A few tags can follow one another. More than that is not a song but a way to keep the server reading.
-    for (let tags = 0; tags < 5 && id3Size(b); tags += 1) {
-      from += id3Size(b);
+    for (let tags = 0; tags < 5 && tagSize(b); tags += 1) {
+      from += tagSize(b);
       b = await read(from);
     }
     const word = (at: number) => b.toString('latin1', at, at + 4);
-    if (word(0) === 'RIFF' && word(8) === 'WAVE') {
+    if ((word(0) === 'RIFF' || word(0) === 'RF64') && word(8) === 'WAVE') {
       return 'audio/wav';
     }
     if (word(0) === 'OggS') {

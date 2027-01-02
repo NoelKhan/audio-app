@@ -513,3 +513,37 @@ test('cancelling an edit changes nothing', async () => {
   expect(screen.getByText('Song 1')).toBeTruthy();
   expect(calls.some((c) => c.method === 'PUT')).toBe(false);
 });
+
+test('closing the edit form puts the keyboard back on the button that opened it', async () => {
+  const user = await startEditing();
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Song 1' }));
+});
+
+/** Presses Save, closes the form before the server answers, and opens the next track's form. */
+const leaveWhileSaving = async () => {
+  let answer = () => {};
+  hold = { match: (method) => method === 'PUT', until: new Promise((resolve) => (answer = () => resolve())) };
+  const user = await startEditing();
+  await retype(user, 'Title', 'Renamed');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  await user.click(screen.getByRole('button', { name: 'Edit Song 2' }));
+  await retype(user, 'Artist', 'Typed meanwhile');
+  return () => act(async () => answer());
+};
+
+test("a late save does not close another track's form", async () => {
+  const answer = await leaveWhileSaving();
+  await answer();
+  expect(await screen.findByText('Renamed')).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>('Artist').value).toBe('Typed meanwhile');
+});
+
+test('a save that fails after its form was closed is still reported', async () => {
+  const answer = await leaveWhileSaving();
+  failWith = { method: 'PUT', status: 500, message: 'boom' };
+  await answer();
+  expect((await screen.findByRole('alert')).textContent).toBe('“Song 1” was not changed: boom');
+  expect(screen.getByLabelText<HTMLInputElement>('Artist').value).toBe('Typed meanwhile');
+});

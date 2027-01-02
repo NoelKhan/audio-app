@@ -73,11 +73,11 @@ export const wav = (samples = 800): Buffer => {
   return b;
 };
 
-/** Three silent 128 kbit/s MP3 frames. */
-const mp3 = (): Buffer => {
-  const frame = Buffer.alloc(417);
-  frame.writeUInt32BE(0xfffb9000, 0);
-  return Buffer.concat([frame, frame, frame]);
+/** Silent MP3 frames, each starting with this header and as long as it says. */
+export const mp3 = (header = 0xfffb9000, length = 417, frames = 3): Buffer => {
+  const frame = Buffer.alloc(length);
+  frame.writeUInt32BE(header, 0);
+  return Buffer.concat(Array<Buffer>(frames).fill(frame));
 };
 
 /** An ID3 tag, as music shops put in front of the sound, holding this many bytes. */

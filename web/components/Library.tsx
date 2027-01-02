@@ -205,12 +205,11 @@ export default function Library() {
 
       {editing && (
         <EditTrack
+          key={editing._id}
           track={editing}
           onClose={() => setEditing(null)}
-          onSaved={(saved) => {
-            setTracks((list) => list?.map((t) => (t._id === saved._id ? saved : t)) ?? null);
-            setEditing(null);
-          }}
+          onSaved={(saved) => setTracks((list) => list?.map((t) => (t._id === saved._id ? saved : t)) ?? null)}
+          onLateFailure={(message) => setError(`“${editing.title}” was not changed: ${message}`)}
         />
       )}
 
