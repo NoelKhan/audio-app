@@ -32,6 +32,9 @@ The server refuses to start without a `JWT_SECRET` of at least 32 characters or 
 - `GET /api/audio` - Get all user's audio files (protected)
 - `GET /api/audio/:id` - Get single audio file (protected)
 - `GET /api/audio/:id/stream` - The sound itself, whole or in part (protected)
+- `GET /api/audio/:id/link` - An address a browser's player can load without the login (protected). It plays this track only,
+  and ends after 12 hours or when the login it was made with does
+- `GET /api/audio/:id/play?ticket=…` - The sound itself, for whoever holds such an address
 - `PUT /api/audio/:id` - Update audio metadata (protected)
 - `DELETE /api/audio/:id` - Delete audio file (protected)
 

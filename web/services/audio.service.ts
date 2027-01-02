@@ -1,4 +1,4 @@
-import { apiClient } from '../lib/apiClient';
+import { API_BASE_URL, apiClient } from '../lib/apiClient';
 
 export interface AudioFile {
   _id: string;
@@ -25,9 +25,9 @@ export const audioService = {
   async getAll(): Promise<AudioFile[]> {
     return (await apiClient.get<Reply<AudioFile[]>>('/api/audio')).data;
   },
-  /** The sound itself. An <audio> tag cannot send the login, so the page fetches it. */
-  getSound(id: string): Promise<Blob> {
-    return apiClient.getBlob(`/api/audio/${id}/stream`);
+  /** An address for the player, which cannot send the login. It works for this track only, and for a limited time. */
+  async getLink(id: string): Promise<string> {
+    return API_BASE_URL + (await apiClient.get<Reply<{ url: string }>>(`/api/audio/${id}/link`)).data.url;
   },
   async update(id: string, details: TrackDetails): Promise<AudioFile> {
     return (await apiClient.put<Reply<AudioFile>>(`/api/audio/${id}`, details)).data;

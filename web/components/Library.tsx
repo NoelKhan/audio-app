@@ -11,11 +11,26 @@ const messageOf = (err: unknown): string => (err instanceof Error ? err.message 
 const clock = (seconds: number): string =>
   seconds ? `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}` : '–';
 
+/** from and paused are set when a sound that stopped is picked up again. */
+type Playing = { track: AudioFile; url: string; from?: number; paused?: boolean };
+
+// What a media element's error code says.
+const CONNECTION_LOST = 2;
+const LINK_REFUSED_OR_UNKNOWN_FORMAT = 4;
+
+/** A player that has left the page would go on downloading, so it is emptied. */
+const emptyWhenRemoved = (player: HTMLAudioElement | null) => () =>
+  queueMicrotask(() => {
+    if (!player || player.isConnected) return;
+    player.removeAttribute('src');
+    player.load();
+  });
+
 export default function Library() {
   const [tracks, setTracks] = useState<AudioFile[] | null>(null);
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const [playing, setPlaying] = useState<{ track: AudioFile; url: string } | null>(null);
+  const [playing, setPlaying] = useState<Playing | null>(null);
   const [loadingTrack, setLoadingTrack] = useState<AudioFile | null>(null);
   const [editing, setEditing] = useState<AudioFile | null>(null);
   const [uploading, setUploading] = useState('');
@@ -23,6 +38,8 @@ export default function Library() {
   const mounted = useRef(false);
   /** The track asked for last; a new object for every request, so an older answer never matches. */
   const wanted = useRef<{ id: string } | null>(null);
+  /** The link that has given the player some sound, so it was a good one. */
+  const worked = useRef('');
 
   // Signing out removes this page: nothing may be sent or kept after that.
   useEffect(() => {
@@ -44,22 +61,33 @@ export default function Library() {
     };
   }, [attempt]);
 
-  // Frees each sound once another replaces it or the page closes.
-  const url = playing?.url;
-  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
-
-  const play = async (track: AudioFile) => {
+  const play = async (track: AudioFile, resume: Pick<Playing, 'from' | 'paused'> = {}) => {
     const request = { id: track._id };
     wanted.current = request;
     setError('');
     setLoadingTrack(track);
     try {
-      const sound = await audioService.getSound(track._id);
-      if (wanted.current === request) setPlaying({ track, url: URL.createObjectURL(sound) });
+      const url = await audioService.getLink(track._id);
+      if (wanted.current === request) setPlaying({ track, url, ...resume });
     } catch (err) {
       if (wanted.current === request) setError(messageOf(err));
     } finally {
       if (wanted.current === request) setLoadingTrack(null);
+    }
+  };
+
+  /** A link runs out and a connection can drop, so a sound that was playing is asked for again, once for each place. */
+  const recover = (player: HTMLAudioElement, now: Playing) => {
+    if (loadingTrack) return; // Another sound is on its way.
+    const { currentTime: from, paused } = player;
+    const code = player.error?.code;
+    const mayWorkAgain = code === CONNECTION_LOST || code === LINK_REFUSED_OR_UNKNOWN_FORMAT;
+    if (mayWorkAgain && worked.current === now.url && from !== now.from) {
+      void play(now.track, { from, paused });
+    } else if (code === CONNECTION_LOST) {
+      setError(`The connection was lost while playing “${nameOf(now.track)}”.`);
+    } else {
+      setError(`This browser cannot play “${nameOf(now.track)}”.`);
     }
   };
 
@@ -221,14 +249,20 @@ export default function Library() {
               <SkipBack size={20} aria-hidden />
             </button>
             <audio
+              ref={emptyWhenRemoved}
               controls
-              autoPlay
+              autoPlay={!playing.paused}
+              crossOrigin="anonymous"
               src={playing.url}
               aria-label={`Now playing: ${nameOf(playing.track)}`}
               onEnded={() => {
                 if (!loadingTrack) step(1); // Otherwise the track already asked for comes next.
               }}
-              onError={() => setError(`This browser cannot play “${nameOf(playing.track)}”.`)}
+              onLoadedMetadata={(e) => {
+                worked.current = playing.url;
+                if (playing.from) e.currentTarget.currentTime = playing.from;
+              }}
+              onError={(e) => recover(e.currentTarget, playing)}
               className="min-w-0 flex-1"
             />
             <button onClick={() => step(1)} aria-label="Next track" className="p-2 hover:text-purple-400">

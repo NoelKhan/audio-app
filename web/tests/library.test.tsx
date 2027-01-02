@@ -32,6 +32,8 @@ const song = (n: number): Track => ({
 
 /** A stand-in for the server that keeps its own list, so the page must really call it. */
 let tracks: Track[];
+/** How many play links were given out; each is different. */
+let links: number;
 let calls: { method: string; path: string; auth: string | null; body: unknown; keepalive?: boolean }[];
 /** When set, matching calls wait until it is released. */
 let hold: { match: (method: string, path: string) => boolean; until: Promise<void> } | null;
@@ -44,8 +46,7 @@ beforeEach(() => {
   hold = null;
   length.read = async () => 61;
   localStorage.clear();
-  URL.createObjectURL = vi.fn(() => 'blob:song');
-  URL.revokeObjectURL = vi.fn();
+  links = 0;
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const path = new URL(url).pathname;
     const method = init.method ?? 'GET';
@@ -60,7 +61,10 @@ beforeEach(() => {
     if (failWith?.method === method && path !== '/api/auth/me')
       return json(failWith.status, { message: failWith.message });
     if (path === '/api/auth/me') return json(200, { data: { _id: 'u', username: 'sam', email: 's@example.com' } });
-    if (path.endsWith('/stream')) return new Response('sound', { status: 200 });
+    if (path.endsWith('/link')) {
+      links += 1;
+      return json(200, { data: { url: `${path.replace('/link', '/play')}?ticket=${links}` } });
+    }
     if (method === 'DELETE') {
       tracks = tracks.filter((t) => !path.endsWith(t._id));
       return json(200, {});
@@ -124,13 +128,15 @@ test("a refused upload shows the server's reason", async () => {
   expect((await screen.findByRole('alert')).textContent).toContain('File too large');
 });
 
-test('playing a track fetches it with the login, and the next one follows when it ends', async () => {
+test('playing a track asks for a link with the login, and the next one follows when it ends', async () => {
   tracks = [song(1), song(2)];
   const user = open();
   await user.click(await screen.findByRole('button', { name: 'Play Song 1' }));
   const player = (await screen.findByLabelText('Now playing: Song 1')) as HTMLAudioElement;
-  expect(player.src).toBe('blob:song');
-  expect(calls).toContainEqual(expect.objectContaining({ path: '/api/audio/t1/stream', auth: 'Bearer tok' }));
+  // The browser loads the sound from the link itself, in pieces, so it starts before the whole file is here.
+  expect(player.src).toBe('http://localhost:5001/api/audio/t1/play?ticket=1');
+  expect(player.crossOrigin).toBe('anonymous'); // Without it the browser refuses sound from another address.
+  expect(calls).toContainEqual(expect.objectContaining({ path: '/api/audio/t1/link', auth: 'Bearer tok' }));
   player.dispatchEvent(new Event('ended'));
   expect(await screen.findByLabelText('Now playing: Song 2')).toBeTruthy();
 });
@@ -187,22 +193,22 @@ test('signing out in another tab signs this one out too', async () => {
   expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy();
 });
 
-test('signing out while a track loads does not keep its sound', async () => {
+test('signing out while a track loads does not play it', async () => {
   tracks = [song(1)];
   const user = open();
-  const release = holdCalls((_m, path) => path.endsWith('/stream'));
+  const release = holdCalls((_m, path) => path.endsWith('/link'));
   await user.click(await screen.findByRole('button', { name: 'Play Song 1' }));
   await user.click(screen.getByRole('button', { name: 'Sign out' }));
   await release();
   await new Promise((r) => setTimeout(r, 50));
-  expect(URL.createObjectURL).not.toHaveBeenCalled();
+  expect(document.querySelector('audio')).toBeNull();
 });
 
 test('a track deleted while it loads does not start playing', async () => {
   tracks = [song(1)];
   vi.stubGlobal('confirm', () => true);
   const user = open();
-  const release = holdCalls((_m, path) => path.endsWith('/stream'));
+  const release = holdCalls((_m, path) => path.endsWith('/link'));
   await user.click(await screen.findByRole('button', { name: 'Play Song 1' }));
   await user.click(screen.getByRole('button', { name: 'Delete Song 1' }));
   await waitFor(() => expect(screen.queryByText('Song 1')).toBeNull());
@@ -274,7 +280,7 @@ test('signing out while a length is read sends nothing to the next account', asy
 test('a slow track does not replace one chosen after it', async () => {
   tracks = [song(1), song(2)];
   const user = open();
-  const release = holdCalls((_m, path) => path.endsWith('/t1/stream'));
+  const release = holdCalls((_m, path) => path.endsWith('/t1/link'));
   await user.click(await screen.findByRole('button', { name: 'Play Song 1' }));
   await user.click(screen.getByRole('button', { name: 'Play Song 2' }));
   await screen.findByLabelText('Now playing: Song 2');
@@ -287,7 +293,7 @@ test('deleting a track does not cancel a different one that is loading', async (
   tracks = [song(1), song(2)];
   vi.stubGlobal('confirm', () => true);
   const user = open();
-  const release = holdCalls((_m, path) => path.endsWith('/t2/stream'));
+  const release = holdCalls((_m, path) => path.endsWith('/t2/link'));
   await user.click(await screen.findByRole('button', { name: 'Play Song 2' }));
   await user.click(screen.getByRole('button', { name: 'Delete Song 1' }));
   await waitFor(() => expect(screen.queryByText('Song 1')).toBeNull());
@@ -300,13 +306,13 @@ test('a track ending does not override the one already asked for, and Next moves
   const user = open();
   await user.click(await screen.findByRole('button', { name: 'Play Song 1' }));
   const player = await screen.findByLabelText('Now playing: Song 1');
-  const release = holdCalls((_m, path) => path.endsWith('/t3/stream'));
+  const release = holdCalls((_m, path) => path.endsWith('/t3/link'));
   await user.click(screen.getByRole('button', { name: 'Play Song 3' }));
   act(() => void player.dispatchEvent(new Event('ended')));
   await settle();
-  expect(calls.filter((c) => c.path.endsWith('/stream')).map((c) => c.path)).toEqual([
-    '/api/audio/t1/stream',
-    '/api/audio/t3/stream',
+  expect(calls.filter((c) => c.path.endsWith('/link')).map((c) => c.path)).toEqual([
+    '/api/audio/t1/link',
+    '/api/audio/t3/link',
   ]);
   await user.click(screen.getByRole('button', { name: 'Next track' }));
   expect(await screen.findByLabelText('Now playing: Song 4')).toBeTruthy();
@@ -423,7 +429,7 @@ test('a refusal of an old login leaves a newer one alone', async () => {
   tracks = [song(1)];
   const user = open();
   await screen.findByText('Song 1');
-  const release = holdCalls((_m, path) => path.endsWith('/stream'));
+  const release = holdCalls((_m, path) => path.endsWith('/link'));
   failWith = { method: 'GET', status: 401, message: 'Not authorized, invalid token' };
   await user.click(screen.getByRole('button', { name: 'Play Song 1' }));
   localStorage.setItem('token', 'newer');
@@ -546,4 +552,87 @@ test('a save that fails after its form was closed is still reported', async () =
   await answer();
   expect((await screen.findByRole('alert')).textContent).toBe('“Song 1” was not changed: boom');
   expect(screen.getByLabelText<HTMLInputElement>('Artist').value).toBe('Typed meanwhile');
+});
+
+/** What the browser does when a sound fails: code 2 is a lost connection, 3 broken sound, 4 a refused link or unknown format. */
+const failAt = (player: HTMLMediaElement, seconds: number, code: number, paused = false) => {
+  Object.defineProperties(player, {
+    error: { configurable: true, value: { code } },
+    paused: { configurable: true, value: paused },
+    currentTime: { configurable: true, writable: true, value: seconds },
+  });
+  act(() => void player.dispatchEvent(new Event('error')));
+};
+const startSong1 = async () => {
+  tracks = [song(1), song(2)];
+  const user = open();
+  await user.click(await screen.findByRole('button', { name: 'Play Song 1' }));
+  const player = (await screen.findByLabelText('Now playing: Song 1')) as HTMLAudioElement;
+  return { user, player };
+};
+const ready = (player: HTMLMediaElement) => act(() => void player.dispatchEvent(new Event('loadedmetadata')));
+
+test.each([2, 4])('a sound that stops (code %i) carries on from the same place with a new link', async (code) => {
+  const { player } = await startSong1();
+  ready(player);
+  failAt(player, 42, code);
+  await waitFor(() => expect(player.src).toContain('ticket=2'));
+  player.currentTime = 0; // A new address starts at the beginning.
+  ready(player);
+  expect(player.currentTime).toBe(42);
+  expect(player.autoplay).toBe(true);
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('a paused sound that needs a new link stays paused', async () => {
+  const { player } = await startSong1();
+  ready(player);
+  failAt(player, 42, 2, true);
+  await waitFor(() => expect(player.src).toContain('ticket=2'));
+  expect(player.autoplay).toBe(false);
+});
+
+test('a sound that fails again at the same place is not asked for over and over', async () => {
+  const { player } = await startSong1();
+  ready(player);
+  failAt(player, 42, 2);
+  await waitFor(() => expect(player.src).toContain('ticket=2'));
+  ready(player);
+  failAt(player, 42, 2);
+  expect((await screen.findByRole('alert')).textContent).toMatch(/connection.*Song 1/i);
+  await settle();
+  expect(links).toBe(2);
+});
+
+test.each([
+  ['a format the browser does not know', 4, false],
+  ['broken sound', 3, true],
+])('%s is reported, not retried', async (_name, code, started) => {
+  const { player } = await startSong1();
+  if (started) ready(player);
+  failAt(player, started ? 42 : 0, code);
+  expect((await screen.findByRole('alert')).textContent).toMatch(/cannot play.*Song 1/i);
+  await settle();
+  expect(links).toBe(1);
+});
+
+test('a failure while another track is loading does not bring the old one back', async () => {
+  const { user, player } = await startSong1();
+  ready(player);
+  const release = holdCalls((_m, path) => path.endsWith('/t2/link'));
+  await user.click(screen.getByRole('button', { name: 'Play Song 2' }));
+  failAt(player, 42, 2);
+  await release();
+  expect(await screen.findByLabelText('Now playing: Song 2')).toBeTruthy();
+  expect(calls.filter((c) => c.path.endsWith('/t1/link'))).toHaveLength(1);
+});
+
+test('signing out stops the browser loading the sound', async () => {
+  const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const { user, player } = await startSong1();
+  await user.click(screen.getByRole('button', { name: 'Sign out' }));
+  await settle();
+  expect(player.hasAttribute('src')).toBe(false);
+  expect(load).toHaveBeenCalled();
+  load.mockRestore();
 });

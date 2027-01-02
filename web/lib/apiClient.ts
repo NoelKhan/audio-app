@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001';
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001';
 
 /** Sent on window when the server no longer accepts the saved login. */
 export const LOGIN_EXPIRED = 'login-expired';
@@ -47,7 +47,6 @@ const request = async (method: string, path: string, body?: unknown, options: Op
 
 export const apiClient = {
   get: async <T>(path: string): Promise<T> => (await request('GET', path)).json(),
-  getBlob: async (path: string): Promise<Blob> => (await request('GET', path)).blob(),
   post: async <T>(path: string, body: unknown, options?: Options): Promise<T> =>
     (await request('POST', path, body, options)).json(),
   put: async <T>(path: string, body: unknown): Promise<T> => (await request('PUT', path, body)).json(),

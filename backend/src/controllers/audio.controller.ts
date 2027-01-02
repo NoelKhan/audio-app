@@ -4,6 +4,7 @@ import path from 'path';
 import { audioTypeOf } from '../audioType';
 import { downloadStallMs, maxStoragePerUser, uploadDir } from '../config/env';
 import { handle, HttpError, idParam, pick } from '../http';
+import { playTicket } from '../middleware/auth.middleware';
 import type { AuthRequest } from '../middleware/auth.middleware';
 import { inTurn, notEnoughRoom } from '../middleware/limits.middleware';
 import { WRONG_TYPE } from '../middleware/upload.middleware';
@@ -13,6 +14,9 @@ import Playlist from '../models/Playlist.model';
 import Project from '../models/Project.model';
 
 const EDITABLE = ['title', 'artist', 'album', 'genre', 'bpm', 'key', 'tags'] as const;
+
+// Players stop downloads part way all the time. Nothing went wrong then, and there is nobody left to tell.
+const CALLER_LEFT = ['ECONNABORTED', 'ECONNRESET', 'EPIPE'];
 
 // Built from our own folder and a bare name, so no stored value can point anywhere else.
 const fileOnDisk = (fileName: string): string => path.join(uploadDir(), path.basename(fileName));
@@ -95,6 +99,17 @@ export const getAudioFile = handle(async (req, res) => {
   res.json({ success: true, data: await findOwn(req) });
 });
 
+export const getPlayLink = handle(async (req, res) => {
+  const track = await findOwn(req);
+  // The player cannot show the server's reason for a failure, so a lost file is reported here.
+  await fs.access(fileOnDisk(track.fileName)).catch(() => {
+    throw new HttpError(404, 'The sound of this track is missing on the server');
+  });
+  const id = track._id.toString();
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ success: true, data: { url: `/api/audio/${id}/play?ticket=${playTicket(req.login!, id)}` } });
+});
+
 export const streamAudioFile = handle(async (req, res, next) => {
   const track = await findOwn(req);
   // A download nobody reads would keep even a deleted file on disk. Any progress starts the wait again.
@@ -107,7 +122,7 @@ export const streamAudioFile = handle(async (req, res, next) => {
       cacheControl: false,
       headers: { 'Content-Type': track.mimeType, 'Cache-Control': 'private, no-store' },
     },
-    (err) => err && next(err)
+    (err) => err && !CALLER_LEFT.includes((err as NodeJS.ErrnoException).code ?? '') && next(err)
   );
 });
 

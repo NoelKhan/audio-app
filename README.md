@@ -43,7 +43,8 @@ tests use a real, throwaway MongoDB, which the first run downloads.
 - No mixer, effects, recording, synthesiser, playlist or settings screens. The old ones were mock-ups; they are kept, unbuilt,
   in `web/_mockups/`.
 - The web app edits a track's title, artist, album and genre. Its tempo, key and tags can only be changed through the server.
-- A track is downloaded whole before it plays, so long files start slowly.
+- The player loads a track from a link that works without the login: for that track only, for 12 hours or until you sign out.
+  The server leaves it out of its own log; a proxy in front may still write it down.
 - The server checks only the start of an uploaded file, enough to refuse a web page or a picture. A damaged file, an M4A that
   holds a video, or once in a while a font or program whose bytes look like an MP3 is still accepted.
 - No password reset. Add one before putting it on the internet.

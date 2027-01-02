@@ -1,6 +1,6 @@
 import compression from 'compression';
 import cors from 'cors';
-import type { Application } from 'express';
+import type { Application, Request } from 'express';
 import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -13,6 +13,9 @@ import authRoutes from './routes/auth.routes';
 import playlistRoutes from './routes/playlist.routes';
 import projectRoutes from './routes/project.routes';
 import userRoutes from './routes/user.routes';
+
+// A play link carries its ticket after the question mark, and whoever reads the log must not be able to use it.
+morgan.token('url', (req: Request) => req.originalUrl.split('?')[0]);
 
 export const createApp = (): Application => {
   jwtSecret(); // Refuse to start without a safe key.
